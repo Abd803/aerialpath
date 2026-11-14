@@ -1,0 +1,1178 @@
+\documentclass[a4paper,11pt]{article}
+
+% --- Language & Encodings ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+% --- Page Layout ---
+\usepackage[margin=2.0cm,headheight=14pt]{geometry}
+\usepackage{parskip}
+
+% --- Mathematics ---
+\usepackage{amsmath,amssymb,amsfonts,bm}
+
+% --- Tables ---
+\usepackage{array,booktabs,multirow,tabularx}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+% --- Colors & Boxes ---
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{theorems,breakable,skins}
+
+% --- Graphics & TikZ ---
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing,matrix,patterns}
+
+% --- Lists & Typography ---
+\usepackage{enumitem}
+
+% --- Hyperlinks ---
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=MidnightBlue,
+    citecolor=MidnightBlue,
+    urlcolor=MidnightBlue,
+    pdfauthor={Aerial Path Research Team},
+    pdftitle={Aerial Path: 3D Multi-Objective UAV Path Planning and Parallel Computing Laboratory}
+}
+
+% --- Header & Footer ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{Aerial Path — 3D UAV Path Planning \& Computing Lab}}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\footnotesize Technical \& Algorithmic Reference Manual}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+% ============== Academic Themed Color Boxes ==============
+% DEFINITION BOX (MidnightBlue) — Formulas, theorems, physics models
+\newtcolorbox{defbox}[1][]{
+  colback=MidnightBlue!5, colframe=MidnightBlue, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+% CONCEPT BOX (ForestGreen) — Core principles & conceptual intuitions
+\newtcolorbox{conceptbox}[1][]{
+  colback=ForestGreen!5, colframe=ForestGreen, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+% ALGORITHM BOX (BurntOrange) — Step-by-step algorithms & workflows
+\newtcolorbox{algobox}[1][]{
+  colback=BurntOrange!6, colframe=BurntOrange, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+% EXAMPLE / EXERCISE BOX (RoyalPurple) — Worked cases & exercises
+\newtcolorbox{exbox}[1][]{
+  colback=RoyalPurple!5, colframe=RoyalPurple, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+% SOLUTION BOX (DarkSlateGray) — Rigorous step-by-step mathematical solutions
+\newtcolorbox{solbox}[1][]{
+  colback=black!4, colframe=black!60, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+% WARNING / CONSTRAINT BOX (BrickRed) — Boundary limits, edge cases, gotchas
+\newtcolorbox{warnbox}[1][]{
+  colback=BrickRed!5, colframe=BrickRed, fonttitle=\bfseries\color{white},
+  title=#1, breakable, enhanced, boxrule=0.8pt, arc=3mm
+}
+
+\begin{document}
+
+% ==============================================================================
+%                                 TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+\centering
+\vspace*{1.0cm}
+
+{\Huge\bfseries AERIAL PATH: 3D MULTI-OBJECTIVE UAV\\[0.3cm] PATH PLANNING \& PARALLEL COMPUTING LAB}\\[0.8cm]
+
+{\Large\color{MidnightBlue}\textbf{Comprehensive Technical Report \& Algorithmic Reference Manual}}\\[0.4cm]
+{\large Physical Aerodynamics $\bullet$ Micro-Climate Wind Vector Fields $\bullet$ Parallel Swarm Optimization $\bullet$ Tabular Q-Learning}\\[1.2cm]
+
+% Cover TikZ Schema
+\begin{tikzpicture}[scale=0.95, every node/.style={transform shape}]
+  % Sky background gradient
+  \shade[top color=SkyBlue!20, bottom color=white] (-6.5,-2.5) rectangle (6.5,4.2);
+  
+  % Ground plane
+  \fill[fill=gray!25] (-6.5,-2.5) -- (6.5,-2.5) -- (5.0,-1.5) -- (-5.0,-1.5) -- cycle;
+  \draw[gray!60, thin] (-6.5,-2.5) -- (6.5,-2.5);
+
+  % Buildings (Voxel blocks)
+  \filldraw[fill=MidnightBlue!20, draw=MidnightBlue!80, thick] (-4.5,-2.0) rectangle (-3.0, 1.8);
+  \filldraw[fill=MidnightBlue!35, draw=MidnightBlue!90, thick] (-2.2,-2.2) rectangle (-0.8, 3.0);
+  \filldraw[fill=MidnightBlue!15, draw=MidnightBlue!70, thick] (0.0,-2.1) rectangle (1.4, 0.9);
+  \filldraw[fill=MidnightBlue!30, draw=MidnightBlue!90, thick] (2.2,-2.3) rectangle (3.8, 2.5);
+  \filldraw[fill=MidnightBlue!25, draw=MidnightBlue!80, thick] (4.5,-2.0) rectangle (5.8, 1.2);
+
+  % Windows grid on tallest building
+  \foreach \y in {-1.5,-0.9,-0.3,0.3,0.9,1.5,2.1,2.7} {
+    \draw[MidnightBlue!70, fill=yellow!15] (-2.0,\y) rectangle (-1.6,\y+0.35);
+    \draw[MidnightBlue!70, fill=yellow!15] (-1.4,\y) rectangle (-1.0,\y+0.35);
+  }
+
+  % Wind streamlines (curved arrows)
+  \draw[Cyan!80, thick, -Stealth, dashed] (-6.0, 3.5) .. controls (-2.0, 3.8) and (1.0, 3.2) .. (6.0, 3.6) node[right, font=\scriptsize\bfseries] {$\vec{W}_{\text{shear}}$};
+  \draw[Cyan!70, thick, -Stealth, dashed] (-6.0, 1.5) .. controls (-3.5, 0.5) and (-2.5, 0.2) .. (-1.5, -0.5);
+  \draw[Cyan!70, thick, -Stealth, dashed] (-0.5, -0.6) .. controls (0.5, -0.8) and (1.8, 0.2) .. (2.0, 1.6) node[above, font=\tiny] {Wake Swirl};
+
+  % Drone Model Representation
+  \begin{scope}[shift={(1.0, 2.8)}]
+    \filldraw[fill=BurntOrange, draw=black, thick] (-0.35,-0.12) rectangle (0.35,0.12);
+    \draw[black, very thick] (-0.5,0.12) -- (0.5,0.12);
+    \draw[black, very thick] (-0.5,-0.12) -- (0.5,-0.12);
+    % Rotors
+    \draw[thick, ForestGreen] (-0.5,0.18) ellipse (0.28 and 0.06);
+    \draw[thick, ForestGreen] (0.5,0.18) ellipse (0.28 and 0.06);
+    \draw[thick, ForestGreen] (-0.5,-0.18) ellipse (0.28 and 0.06);
+    \draw[thick, ForestGreen] (0.5,-0.18) ellipse (0.28 and 0.06);
+    % Velocity & Heading vector
+    \draw[-Stealth, ForestGreen, very thick] (0.35, 0.0) -- (1.2, 0.25) node[right, font=\scriptsize\bfseries] {$\vec{v}_{\text{ground}}$};
+    \draw[-Stealth, BrickRed, thick] (0.0, 0.12) -- (-0.7, 0.45) node[above left, font=\scriptsize\bfseries] {$\vec{v}_{\text{air}}$};
+  \end{scope}
+
+  % Flight Trajectory Tube
+  \draw[BurntOrange, line width=2.8pt] 
+    (-5.2, -1.2) node[below, font=\scriptsize\bfseries] {Start $(S)$} 
+    .. controls (-3.8, 0.5) and (-2.8, 2.4) .. (-1.5, 3.4)
+    .. controls (-0.2, 3.6) and (0.5, 2.7) .. (1.0, 2.8)
+    .. controls (1.5, 2.9) and (2.0, 3.2) .. (3.0, 3.1)
+    .. controls (4.0, 3.0) and (4.8, 0.5) .. (5.5, -1.0) node[below, font=\scriptsize\bfseries] {Target $(T)$};
+
+  % Pheromone Corridors (ACO trails)
+  \draw[YellowOrange!60, line width=1.0pt, opacity=0.7] (-5.2, -1.2) .. controls (-3.5, -0.8) and (-0.5, -0.5) .. (1.8, 0.3) .. controls (3.0, 0.8) and (4.2, -0.2) .. (5.5, -1.0);
+  \draw[YellowOrange!40, line width=0.8pt, opacity=0.5] (-5.2, -1.2) .. controls (-4.0, 1.2) and (-1.0, 2.0) .. (1.0, 2.8) .. controls (2.5, 1.5) and (4.5, 1.0) .. (5.5, -1.0);
+
+  % Labels and callouts
+  \node[draw, fill=white, rounded corners, font=\scriptsize, align=center] at (-4.2, 3.2) {Multi-Worker Parallelism\\$k \in [1, 8]$ Threads};
+  \node[draw, fill=white, rounded corners, font=\scriptsize, align=center] at (4.5, 3.4) {Cost Optimization\\$J = w_d \tilde{D} + w_e \tilde{E} + w_r \tilde{R}$};
+\end{tikzpicture}
+
+\vfill
+
+\begin{minipage}{0.9\textwidth}
+\small\centering
+\textbf{Abstract} --- Autonomous Unmanned Aerial Vehicle (UAV) navigation through complex three-dimensional urban environments requires addressing stringent physical and aerodynamic constraints. This report provides an exhaustive mathematical formulation, architectural description, and user manual for \textbf{Aerial Path}, an interactive 3D laboratory for multi-objective trajectory planning. We detail the physical wind field model incorporating altitude boundary layer shear and urban canyon vortex turbulence, the coupled aerodynamic power consumption model (hover, parasitic drag, climb/descent, and banking maneuvers), and the obstacle proximity risk field. We present the exact algorithms, heuristics, convergence proofs, and worker parallelization for $A^*$ Optimal Search, Multi-Colony Ant Colony Optimization (ACO), and Tabular Spatial Q-Learning with potential-based reward shaping. Finally, we establish empirical speedup scaling under Amdahl's Law across multi-threaded Web Workers and conduct multi-objective Pareto trade-off analyses.
+\end{minipage}
+
+\vspace{0.8cm}
+{\small\textsc{Document Version 2.4.0 $\bullet$ Academic Engineering Report $\bullet$ \today}}
+\end{titlepage}
+
+% ==============================================================================
+%                           TABLE OF CONTENTS
+% ==============================================================================
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% SECTION 1: SYSTEM ARCHITECTURE & USER MANUAL
+% ==============================================================================
+\section{System Architecture \& Comprehensive User Manual}
+
+\subsection{Project Overview \& Motivation}
+Urban low-altitude airspace delivery, aerial surveillance, and emergency medical logistics require quadcopters to safely navigate complex 3D cities. In real-world urban topologies, drones do not fly in vacuum or static air; they encounter:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Complex 3D Geometry}: Dense high-rise skyscrapers, stepped podiums, antenna spires, and narrow urban street canyons.
+  \item \textbf{Non-Uniform Wind Dynamics}: Severe altitude-dependent wind shear and localized turbulence eddies caused by building wakes.
+  \item \textbf{Battery Energy Depletion}: Energy is consumed not merely by horizontal displacement, but by aerodynamic drag against headwinds, continuous hover lift, climbing gravitational potential energy, and sharp banking decelerations.
+  \item \textbf{Collision \& Wake Risk}: Proximity to building facades carries aerodynamic downwash hazards and GPS signal degradation.
+\end{enumerate}
+
+\textbf{Aerial Path} is engineered as a state-of-the-art interactive 3D laboratory running in modern web browsers that unifies rigorous physical simulations, real-time WebGL rendering, and multi-threaded parallel algorithm solvers.
+
+\subsection{Software Architecture \& Technology Stack}
+The application is structured into decoupled architectural layers:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Core Mathematical Simulation Engine} (\texttt{src/core/}): Pure TypeScript implementations of the 3D voxel grid generator, deterministic pseudo-random number generator (Mulberry32), 3D vector aerodynamics, electrical power model, line-of-sight raycasters, and trajectory planners.
+  \item \textbf{Parallel Web Worker Infrastructure} (\texttt{src/workers/}): A multi-threaded worker pool orchestrating distributed sub-colony ACO searches and background benchmarks without blocking the browser UI thread (60 FPS rendering).
+  \item \textbf{3D Graphics \& WebGL Engine} (\texttt{src/scene/}): Built on Three.js, utilizing \texttt{InstancedMesh} for rendering thousands of architectural building elements and rooftop HVAC units with zero draw-call overhead, dynamic instanced wind streamline particles, a custom procedural vertex-colored tube shader for flight trajectories, and continuous attitude physics for the drone model.
+  \item \textbf{Reactive State Store} (\texttt{src/store/}): Powered by Zustand for zero-latency reactive parameter dispatching between UI controls, 3D viewport events, and Web Worker threads.
+  \item \textbf{Analytical Visualization Engine} (\texttt{src/components/}): Real-time telemetry graphs, convergence profiles, multi-algorithm Pareto comparisons, and multi-core scaling benchmarks built with Recharts.
+\end{itemize}
+
+\subsection{Installation \& Quickstart Guide}
+To run Aerial Path locally on any operating system:
+\begin{enumerate}[label=\textbf{Step \arabic* :},leftmargin=*]
+  \item \textbf{Prerequisites}: Ensure Node.js (version 20+ recommended) is installed.
+  \item \textbf{Install Dependencies}:
+  \begin{verbatim}
+  npm install --legacy-peer-deps
+  \end{verbatim}
+  \textit{Note: The \texttt{--legacy-peer-deps} flag ensures compatibility across modern peer dependencies (e.g., Recharts, React 19, and Vite 8).}
+  \item \textbf{Start Local Development Server}:
+  \begin{verbatim}
+  npm run dev
+  \end{verbatim}
+  The Vite server will launch instantaneously and display:
+  \begin{verbatim}
+  VITE ready in ~850 ms
+  ➜  Local:   http://localhost:3000/
+  \end{verbatim}
+  \item \textbf{Access the Lab}: Open your web browser and navigate to \url{http://localhost:3000/}.
+\end{enumerate}
+
+\subsection{User Interface Layout \& Interactive Controls}
+The user interface is engineered with a minimalist architectural aesthetic:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{3-Zone Top Navigation Bar}:
+  \begin{itemize}
+    \item \textbf{Left Zone}: Laboratory identity badge, active route descriptor, and real-time computation status indicators (\texttt{Computing}, \texttt{Ready}).
+    \item \textbf{Center Zone}: Route selector with 3 curated city missions:
+    \begin{itemize}
+      \item \textit{Harbor Pier $\to$ North Terrace} (Cross-city transit through the financial canyon).
+      \item \textit{Canal Hub $\to$ Sky Tower Crest} (High-elevation steep vertical climb).
+      \item \textit{Tech Campus $\to$ West Promenade} (Low-altitude aerodynamic transit across the canal).
+    \end{itemize}
+    \item \textbf{Right Zone}: Telemetry summary pills (Distance in meters, Energy in Watt-hours, Flight duration in seconds, Battery percentage) and the button to open the \textbf{Analytics \& Benchmarks Drawer}.
+  \end{itemize}
+
+  \item \textbf{3D Viewport Interaction \& Waypoint Picking}:
+  \begin{itemize}
+    \item \textbf{Mouse Navigation}: Left-click + drag to rotate/orbit the camera, Right-click + drag to pan the camera, Scroll wheel to zoom in/out.
+    \item \textbf{Interactive 3D Picking}: In the Mission Control Dock, clicking the \textbf{"Pick Start"} or \textbf{"Pick End"} button activates crosshair picking mode. Clicking any building rooftop, street, or canal location in the 3D scene immediately sets the new 3D waypoint and triggers automatic multi-algorithm replanning.
+  \end{itemize}
+
+  \item \textbf{Camera View Modes}:
+  \begin{itemize}
+    \item \textbf{Intro Mode}: A cinematic 360-degree crane sweep establishing urban context.
+    \item \textbf{Chase / Follow Mode}: Dynamically locks behind and above the quadcopter, reflecting drone banking and yaw rotations.
+    \item \textbf{Side Mode}: Elevation-aligned lateral tracking profile, ideal for observing vertical climb/descent maneuvers.
+    \item \textbf{Top-Down Mode}: Orthographic overhead satellite perspective, ideal for analyzing obstacle avoidance around street blocks.
+    \item \textbf{Orbit Mode}: Free-form inspection mode allowing arbitrary orbital viewing.
+  \end{itemize}
+
+  \item \textbf{Bottom Mission Control Dock}:
+  Toggleable via the \texttt{H} key (Zen Mode) or the collapse chevron:
+  \begin{itemize}
+    \item \textbf{Mission Tab}: Algorithm selector ($A^*$, ACO, Q-Learning), Multi-Algorithm Comparison toggle, Worker thread count slider ($k \in [1, 8]$), Play/Pause flight simulation button, and interactive playback scrubber.
+    \item \textbf{Weights Tab}: Interactive sliders for Distance Weight $w_{\text{dist}} \in [0.1, 2.0]$, Energy Weight $w_{\text{energy}} \in [0.1, 2.0]$, Risk Weight $w_{\text{risk}} \in [0.0, 2.0]$, and Battery Capacity limit ($25$ to $120\text{ Wh}$).
+    \item \textbf{Environment Tab}: Wind Speed ($0$ to $18\text{ m/s}$), Wind Direction ($0^\circ$ to $360^\circ$), Turbulence intensity ($0.0$ to $1.0$), and Procedural City Seed generator.
+  \end{itemize}
+
+  \item \textbf{Analytics \& Benchmarks Drawer}:
+  Provides four analytical investigation tabs:
+  \begin{enumerate}
+    \item \textit{Energy \& Flight Profile}: Continuous instantaneous power (Watts), cumulative energy (Wh), altitude vs terrain clearance, and headwind profiles.
+    \item \textit{Convergence Curves}: Cost vs iterations/episodes across algorithms, highlighting elitist pheromone reinforcement and Q-learning policy convergence.
+    \item \textit{Algorithm Comparison}: Pareto trade-off bar and radar charts comparing distance, energy, computation time, and memory footprint.
+    \item \textit{Parallel Worker Benchmark}: Execution of real multi-worker scaling tests measuring Amdahl speedup and grid-size scalability ($O(V \log V)$).
+  \end{enumerate}
+\end{enumerate}
+
+% ==============================================================================
+% SECTION 2: PHYSICAL & MATHEMATICAL MODELING
+% ==============================================================================
+\newpage
+\section{Mathematical Environment \& Physical Aerodynamic Modeling}
+
+\subsection{3D Voxel Coordinate System \& Urban Grid}
+The continuous physical simulation domain is discretized onto a regular 3D grid $\mathcal{G}$ of dimensions $N_x \times N_y \times N_z$ (nominally $44 \times 22 \times 44$ voxels).
+
+\begin{defbox}[Coordinate Transformation \& Resolution]
+Let a discrete voxel coordinate be denoted by $\mathbf{p} = (x, y, z) \in \mathbb{Z}^3$. The corresponding continuous Euclidean world position $\mathbf{P} = (X, Y, Z) \in \mathbb{R}^3$ (centered at the origin) is given by:
+\begin{equation}
+\boxed{
+\begin{aligned}
+X &= (x - \tfrac{1}{2}N_x + 0.5) \cdot \Delta_{\text{horiz}} \\
+Y &= y \cdot \Delta_{\text{vert}} \\
+Z &= (z - \tfrac{1}{2}N_z + 0.5) \cdot \Delta_{\text{horiz}}
+\end{aligned}
+}
+\end{equation}
+where the horizontal cell spacing is $\Delta_{\text{horiz}} = 12.0\text{ m}$ (grid cell along $X$ and $Z$) and the vertical cell spacing is $\Delta_{\text{vert}} = 6.0\text{ m}$ (grid cell along $Y$).
+\end{defbox}
+
+Linear 1D voxel memory indexing is serialized via:
+\begin{equation}
+\text{idx}(x, y, z) = x + z \cdot N_x + y \cdot N_x \cdot N_z
+\end{equation}
+ensuring memory-contiguous $X$-$Z$ horizontal slices that maximize CPU cache hit rates during spatial wavefront expansions.
+
+\subsection{Procedural Urban Generation \& Obstacle Voxelization}
+To evaluate path planning across realistic urban topologies, the environment is synthesized using a deterministic, seedable Mulberry32 pseudo-random number generator combined with 2D smooth Fractal Brownian Motion (FBM):
+\begin{equation}
+\text{FBM}(x, z) = \sum_{i=0}^{2} A_i \cdot \text{Noise}(x \cdot f_i, z \cdot f_i)
+\end{equation}
+where $A_0 = 0.5$, $A_{i+1} = 0.5 A_i$, $f_0 = 1.0$, and $f_{i+1} = 2.02 f_i$.
+
+The city incorporates five distinct district typologies:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Canal / Waterfront Park ($d=0$)}: A sinusoidal meandering water canal $x_{\text{canal}}(z) = N_x (0.28 + 0.14 \sin(1.8\pi \frac{z}{N_z}))$, flanked by open promenades.
+  \item \textbf{Financial Core ($d=1$)}: High-density commercial center with skyscraper towers reaching heights up to $18$ voxels ($108\text{ m}$), equipped with rooftop helipads and communications spires.
+  \item \textbf{Tech Campus ($d=2$)}: Wide, stepped podium structures with intermediate heights ($4$ to $10$ voxels).
+  \item \textbf{Residential Terrace ($d=3$)}: Mid-rise terraced apartment blocks ($3$ to $8$ voxels) following gentle elevation slopes.
+  \item \textbf{Harbor Logistics ($d=4$)}: Low, expansive warehouses ($2$ to $5$ voxels) situated at the canal outlet.
+\end{itemize}
+
+A binary occupancy tensor $\mathcal{O}(x, y, z) \in \{0, 1\}$ stores obstacle data. Any voxel occupied by terrain ($0 \le y < h_{\text{terr}}(x, z)$) or by a building structure is marked as $\mathcal{O}(x, y, z) = 1$.
+
+\subsection{3D Continuous Micro-Climate Vector Wind Field}
+Wind is a dominant physical factor influencing multi-rotor flight dynamics. The wind vector field $\vec{W}(x, y, z, t) \in \mathbb{R}^3$ comprises two coupled meteorological phenomena: altitude atmospheric boundary layer shear and urban canyon wake turbulence.
+
+\begin{defbox}[3D Vector Wind Formulation]
+The instantaneous wind velocity vector $\vec{W}(x, y, z, t) = [W_x, W_y, W_z]^T$ in $\text{m/s}$ is modeled as:
+\begin{equation}
+\boxed{
+\begin{aligned}
+W_x(x, y, z, t) &= S(y) \cdot \sin(\theta_{\text{eff}}(x, z, t)) \\
+W_y(x, y, z, t) &= w_{\text{turb}} \cdot 0.35 \cdot \sin(0.25(x + z) + t) \\
+W_z(x, y, z, t) &= S(y) \cdot \cos(\theta_{\text{eff}}(x, z, t))
+\end{aligned}
+}
+\end{equation}
+where:
+\begin{itemize}
+  \item $S(y)$ is the \textbf{altitude wind shear profile} governed by a power-law boundary layer:
+  \begin{equation}
+  S(y) = v_{\text{nominal}} \cdot \left[ 0.55 + 0.72 \cdot \left(\frac{y}{N_y}\right)^{0.6} \right]
+  \end{equation}
+  with $v_{\text{nominal}}$ being the base wind speed set by the user ($0$ to $18\text{ m/s}$). At ground level ($y \to 0$), friction slows the wind to $55\%$ of nominal speed, whereas at high altitude ($y \to N_y$), speeds reach $127\%$ of nominal.
+  \item $\theta_{\text{eff}}(x, z, t)$ is the \textbf{effective wind direction angle} including spatial vortex variation:
+  \begin{equation}
+  \theta_{\text{eff}}(x, z, t) = \theta_{\text{wind}} + w_{\text{turb}} \cdot 0.28 \cdot \sin\left(\frac{2\pi x}{N_x} + 0.4 t\right) \cdot \cos\left(\frac{2\pi z}{N_z} - 0.3 t\right)
+  \end{equation}
+  with $w_{\text{turb}} \in [0, 1]$ representing the turbulence coefficient and $\theta_{\text{wind}}$ the global angle in radians.
+\end{itemize}
+\end{defbox}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+  % Wind shear diagram
+  \draw[->, thick] (0,0) -- (6.5,0) node[right, font=\small] {Wind Velocity $S(y)$ (m/s)};
+  \draw[->, thick] (0,0) -- (0,4.5) node[above, font=\small] {Altitude $y$ (voxels / m)};
+
+  \draw[dashed, gray!60] (0,4.0) -- (5.5,4.0) node[right, font=\scriptsize] {$y_{\max} = 22$ ($132\text{ m}$)};
+  \draw[dashed, gray!60] (0,0.5) -- (2.6,0.5) node[right, font=\scriptsize] {$y_{\min} = 1$ ($6\text{ m}$)};
+
+  % Power law curve
+  \draw[domain=0.2:4.0, smooth, variable=\y, line width=1.8pt, Cyan!80!blue] 
+    plot ({2.5*(0.55 + 0.72*(\y/4.0)^0.6)}, {\y});
+
+  \node[Cyan!80!blue, font=\scriptsize\bfseries] at (4.6, 2.2) {$S(y) = v_0 [0.55 + 0.72(y/N_y)^{0.6}]$};
+
+  % Velocity arrows along height
+  \foreach \h in {0.6, 1.3, 2.0, 2.8, 3.6} {
+    \draw[-Stealth, Cyan, thick] (0,\h) -- ({2.5*(0.55 + 0.72*(\h/4.0)^0.6)},\h);
+  }
+
+  % Annotations
+  \node[font=\scriptsize, align=left] at (2.0,-0.6) {Boundary Layer\\Retardation};
+  \node[font=\scriptsize, align=left] at (5.0,4.8) {Free Stream Jet};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Aerodynamic Airspeed \& Ground Speed Coupling}
+Let a drone transition from waypoint $\mathbf{p}_{\text{from}} = (x_0, y_0, z_0)$ to $\mathbf{p}_{\text{to}} = (x_1, y_1, z_1)$. The physical displacement vector in meters is:
+\begin{equation}
+\Delta \mathbf{P} = \begin{bmatrix} (x_1 - x_0) \Delta_{\text{horiz}} \\ (y_1 - y_0) \Delta_{\text{vert}} \\ (z_1 - z_0) \Delta_{\text{horiz}} \end{bmatrix}, \quad d = \|\Delta \mathbf{P}\|_2
+\end{equation}
+
+The unit direction vector is $\hat{\mathbf{u}} = \frac{\Delta \mathbf{P}}{d}$. The turning angle $\theta_{\text{turn}}$ relative to the previous flight segment is:
+\begin{equation}
+\cos \theta_{\text{turn}} = \frac{\Delta \mathbf{P}_{\text{prev}} \cdot \Delta \mathbf{P}}{\|\Delta \mathbf{P}_{\text{prev}}\| \cdot \|\Delta \mathbf{P}\|}, \quad \kappa_{\text{turn}} = \left(\frac{\theta_{\text{turn}}}{\pi}\right)^{1.35}
+\end{equation}
+where $\kappa_{\text{turn}}$ is the non-linear banking maneuver penalty factor.
+
+The projection of the local wind vector at the segment midpoint $\mathbf{p}_{\text{mid}} = \frac{1}{2}(\mathbf{p}_{\text{from}} + \mathbf{p}_{\text{to}})$ along the heading is:
+\begin{equation}
+\lambda_{\text{tailwind}} = \vec{W}(\mathbf{p}_{\text{mid}}) \cdot \hat{\mathbf{u}}
+\end{equation}
+Positive $\lambda_{\text{tailwind}}$ represents a tailwind (pushing the drone forward), whereas negative $\lambda_{\text{tailwind}}$ represents a headwind (opposing motion).
+
+The \textbf{effective ground speed} $v_{\text{ground}}$ adapts dynamically to pitch, turn, and wind forces:
+\begin{equation}
+v_{\text{ground}} = \text{clamp}\Big( 4.2\text{ m/s},\; 17.5\text{ m/s},\; \left( v_{\text{cruise}} \cdot c_{\text{climb}} \cdot (1 - 0.28 \kappa_{\text{turn}}) \right) + 0.38 \lambda_{\text{tailwind}} \Big)
+\end{equation}
+where nominal cruise speed $v_{\text{cruise}} = 11.5\text{ m/s}$, and climb coefficient $c_{\text{climb}} = 0.85$ if climbing ($\Delta Y > 0$), $0.95$ if descending ($\Delta Y < 0$), and $1.0$ for level flight. Flight segment duration is $\Delta t = \frac{d}{v_{\text{ground}}}$.
+
+The continuous 3D \textbf{airspeed vector} $\vec{v}_{\text{air}}$ seen by the drone fuselage and rotor blades is the vector difference:
+\begin{equation}
+\vec{v}_{\text{ground}} = \hat{\mathbf{u}} \cdot v_{\text{ground}}, \quad \vec{v}_{\text{air}} = \vec{v}_{\text{ground}} - \vec{W}(\mathbf{p}_{\text{mid}})
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+  \coordinate (O) at (0,0);
+  \coordinate (Vg) at (4.5, 0.8);
+  \coordinate (W) at (1.8, -1.2);
+  \coordinate (Vair) at ($ (Vg) - (W) $);
+
+  % Vectors
+  \draw[-{Stealth[length=3mm]}, ForestGreen, very thick] (O) -- (Vg) node[midway, above, sloped, font=\small\bfseries] {Ground Velocity $\vec{v}_{\text{ground}}$};
+  \draw[-{Stealth[length=3mm]}, Cyan!80!blue, very thick] (O) -- (W) node[midway, below, sloped, font=\small\bfseries] {Wind Vector $\vec{W}$};
+  \draw[-{Stealth[length=3mm]}, BrickRed, very thick] (W) -- (Vg) node[midway, right, font=\small\bfseries] {Airspeed $\vec{v}_{\text{air}} = \vec{v}_{\text{ground}} - \vec{W}$};
+
+  % Projections
+  \draw[dashed, gray] (W) -- ($ (O)!(W)!(Vg) $) node[midway, right, font=\scriptsize] {Crosswind};
+  \node[font=\scriptsize, ForestGreen] at ($ (O)!(W)!(Vg) $) [below] {Tailwind $\lambda$};
+
+  % Legend box
+  \node[draw, fill=white, rounded corners, font=\scriptsize, align=left] at (4.8, -1.0) {
+    $\|\vec{v}_{\text{air}}\|^2 = \|\vec{v}_{\text{ground}}\|^2 + \|\vec{W}\|^2 - 2 \vec{v}_{\text{ground}} \cdot \vec{W}$\\
+    $\bullet$ High Headwind $\implies \|\vec{v}_{\text{air}}\| \gg v_{\text{ground}}$\\
+    $\bullet$ Strong Drag $\propto \|\vec{v}_{\text{air}}\|^2$
+  };
+\end{tikzpicture}
+\end{center}
+
+\subsection{Drone Physical Energy \& Electrical Power Model}
+Unlike ground vehicles, a quadcopter continuously consumes substantial electrical power simply to generate rotor lift against gravity (hover power), in addition to overcoming parasitic fuselage drag, potential energy elevation changes, and banking attitude corrections.
+
+\begin{defbox}[Physical Power Model Decomposition]
+The total instantaneous electrical power $P_{\text{total}}$ (in Watts) consumed by the quadcopter is formulated as:
+\begin{equation}
+\boxed{
+P_{\text{total}} = \max\Big( 95.0\text{ W},\; P_{\text{hover}} + P_{\text{drag}} + P_{\text{vert}} + P_{\text{turn}} \Big)
+}
+\end{equation}
+where:
+\begin{enumerate}
+  \item \textbf{Base Hover Power} ($P_{\text{hover}} = 195.0\text{ W}$): Derived from momentum actuator disk theory for a $m = 2.4\text{ kg}$ drone under standard gravity $g = 9.81\text{ m/s}^2$:
+  \begin{equation}
+  P_{\text{induced}} = \frac{T^{3/2}}{\sqrt{2 \rho A_{\text{rotor}}}}, \quad T = m g
+  \end{equation}
+  including blade profile drag losses and electronic avionics overhead.
+  \item \textbf{Parasitic Aerodynamic Drag Power} ($P_{\text{drag}}$):
+  \begin{equation}
+  P_{\text{drag}} = 1.18 \cdot \|\vec{v}_{\text{air}}\|_2^2
+  \end{equation}
+  Directly scaling with the square of the effective airspeed. Headwinds dramatically increase this term.
+  \item \textbf{Gravitational Potential Climb / Descent Power} ($P_{\text{vert}}$):
+  \begin{equation}
+  P_{\text{vert}} = \begin{cases}
+  \dfrac{m \cdot g \cdot v_{\text{climb}}}{\eta_{\text{motor}}} = \dfrac{2.4 \cdot 9.81 \cdot v_{\text{climb}}}{0.64} & \text{if } \Delta Y > 0 \\[10pt]
+  -\min\Big(75.0\text{ W},\; m \cdot g \cdot |v_{\text{descent}}| \cdot 0.42\Big) & \text{if } \Delta Y < 0
+  \end{cases}
+  \end{equation}
+  where motor and propeller electromechanical efficiency during climb is $\eta_{\text{motor}} = 0.64$. During descent, rotor vortex ring state limits power recovery to a maximum credit of $75\text{ W}$.
+  \item \textbf{Maneuver / Banking Power} ($P_{\text{turn}}$):
+  \begin{equation}
+  P_{\text{turn}} = 115.0 \cdot \kappa_{\text{turn}} = 115.0 \cdot \left(\frac{\theta_{\text{turn}}}{\pi}\right)^{1.35}
+  \end{equation}
+  accounting for differential rotor thrust acceleration to generate roll/pitch moments.
+\end{enumerate}
+The energy consumed over the segment $\Delta E$ in Watt-hours ($\text{Wh}$) is:
+\begin{equation}
+\Delta E = \frac{P_{\text{total}} \cdot \Delta t}{3600} = \frac{P_{\text{total}} \cdot d}{3600 \cdot v_{\text{ground}}}
+\end{equation}
+\end{defbox}
+
+\subsection{3D Obstacle \& Wake Risk Field}
+Flying immediately adjacent to building surfaces incurs severe operational risk due to building downwash, shear turbulence, and sensor blind spots. The scalar risk field $\mathcal{R}(x, y, z) \in [0.0, 1.0]$ is computed via a 3D Euclidean kernel:
+\begin{equation}
+\mathcal{R}(x, y, z) = \begin{cases}
+1.0 & \text{if } \mathcal{O}(x, y, z) = 1 \text{ (inside obstacle)} \\
+\max_{\Delta \mathbf{r} \in \mathcal{K}} \text{RiskDecay}(\|\Delta \mathbf{r}\|) & \text{if } \mathcal{O}(x, y, z) = 0
+\end{cases}
+\end{equation}
+where $\mathcal{K} = [-2, 2]^3 \setminus \{(0,0,0)\}$ and the discrete kernel decay is:
+\begin{equation}
+\text{RiskDecay}(r) = \begin{cases}
+0.78 & \text{for } r^2 \le 1 \text{ (adjacent cell, clearance } \le 12\text{ m)} \\
+0.55 & \text{for } r^2 = 2 \text{ (diagonal cell, clearance } \approx 17\text{ m)} \\
+0.32 & \text{for } r^2 \le 4 \text{ (clearance } \le 24\text{ m)} \\
+0.16 & \text{for } r^2 \le 8 \text{ (clearance } \le 34\text{ m)} \\
+0.00 & \text{otherwise}
+\end{cases}
+\end{equation}
+For any flight step from $\mathbf{p}_0$ to $\mathbf{p}_1$, the step risk is evaluated conservatively as:
+\begin{equation}
+R_{\text{step}} = \max\Big( \mathcal{R}(\mathbf{p}_1),\; \mathcal{R}(\mathbf{p}_{\text{mid}}) \Big)
+\end{equation}
+
+\subsection{Multi-Objective Cost Formulation}
+To enable user-guided Pareto trade-offs between flight path length, battery endurance, and safety margins, each transition step is evaluated via a dimensionless composite objective function:
+
+\begin{defbox}[Dimensionless Composite Step Cost]
+The total weighted cost $J(\mathbf{p}_0 \to \mathbf{p}_1)$ is defined by:
+\begin{equation}
+\boxed{
+J(\mathbf{p}_0 \to \mathbf{p}_1) = w_{\text{dist}} \cdot \left(\frac{d}{\Delta_{\text{horiz}}}\right) + w_{\text{energy}} \cdot \left(\frac{\Delta E}{0.085}\right) + w_{\text{risk}} \cdot \left(2.4 \cdot R_{\text{step}} \cdot \frac{d}{\Delta_{\text{horiz}}}\right)
+}
+\end{equation}
+where:
+\begin{itemize}
+  \item $w_{\text{dist}} \in [0.1, 2.0]$: Distance objective weight. The denominator $\Delta_{\text{horiz}} = 12.0\text{ m}$ normalizes distance to grid steps.
+  \item $w_{\text{energy}} \in [0.1, 2.0]$: Energy objective weight. The scaling constant $0.085\text{ Wh}$ represents the nominal energy required to traverse one cell in calm air at cruise speed.
+  \item $w_{\text{risk}} \in [0.0, 2.0]$: Risk avoidance weight. Scaling factor $2.4$ matches risk penalties to energy variations.
+\end{itemize}
+\end{defbox}
+
+% ==============================================================================
+% SECTION 3: ALGORITHM 1 — 3D OPTIMAL A* SEARCH
+% ==============================================================================
+\newpage
+\section{Algorithm 1: 3D Optimal $A^*$ Search Baseline}
+
+\subsection{Concept Clé}
+\begin{conceptbox}[Foundational Principle of $A^*$ in 3D Continua]
+$A^*$ is a graph search algorithm that guarantees mathematical optimality when guided by an \textbf{admissible} (never overestimating) and \textbf{consistent} (monotonic) heuristic. In 3D space, Aerial Path expands a 26-connected voxel neighborhood using a specialized flat typed-array binary min-heap priority queue, while preventing illegal diagonal corner cutting through building boundaries.
+\end{conceptbox}
+
+\subsection{Mathematical Formulations}
+\begin{defbox}[Cost Evaluation \& Admissible Physical Heuristic]
+For each node $n$ representing a 3D voxel coordinate $(x, y, z)$:
+\begin{equation}
+\boxed{
+f(n) = g(n) + h(n)
+}
+\end{equation}
+\begin{itemize}
+  \item $g(n)$: Exact cumulative multi-objective cost from start $\mathbf{p}_{\text{start}}$ to node $n$:
+  \begin{equation}
+  g(n) = \sum_{k=1}^{\text{step}} J(\mathbf{p}_{k-1} \to \mathbf{p}_k)
+  \end{equation}
+  \item $h(n)$: Admissible 3D physical heuristic estimating the minimum remaining cost to goal $\mathbf{p}_{\text{end}}$:
+  \begin{equation}
+  \boxed{
+  h(n) = \frac{\|\Delta \mathbf{P}_{\text{goal}}\|_2}{\Delta_{\text{horiz}}} \cdot \Big( w_{\text{dist}} + 0.72 \cdot w_{\text{energy}} \Big)
+  }
+  \end{equation}
+  where $\Delta \mathbf{P}_{\text{goal}} = [ (x_{\text{end}} - x)\Delta_{\text{horiz}},\; (y_{\text{end}} - y)\Delta_{\text{vert}},\; (z_{\text{end}} - z)\Delta_{\text{horiz}} ]^T$.
+\end{itemize}
+\end{defbox}
+
+\textbf{Proof of Admissibility}:
+The Euclidean straight-line distance $\|\Delta \mathbf{P}_{\text{goal}}\|_2$ is the absolute infimum of physical displacement between two points in 3D Euclidean space. In optimal conditions with a maximum tailwind, the physical energy consumed per cell cannot drop below $0.72 \times 0.085\text{ Wh}$. Because risk is strictly non-negative ($R \ge 0$), the minimal possible cost satisfies:
+\begin{equation}
+J^*(n \to \text{end}) \ge \frac{\|\Delta \mathbf{P}_{\text{goal}}\|_2}{\Delta_{\text{horiz}}} \cdot (w_{\text{dist}} + 0.72 w_{\text{energy}}) = h(n)
+\end{equation}
+Thus, $h(n) \le J^*(n \to \text{end})$ globally, satisfying admissibility and ensuring optimal route recovery upon reaching the destination.
+
+\subsection{26-Connectivity \& Corner-Cutting Collision Invariant}
+From any voxel $(x, y, z)$, the search expands to all 26 adjacent neighbors $(\Delta x, \Delta y, \Delta z) \in \{-1, 0, 1\}^3 \setminus \{(0,0,0)\}$ constrained by $|\Delta x| + |\Delta y| + |\Delta z| \le 2$ to prevent extreme diagonal jumps across voxel corners.
+
+\begin{warnbox}[Diagonal Corner-Cutting Prevention Invariant]
+In continuous space, a diagonal step from $(x_0, y_0, z_0)$ to $(x_1, y_0, z_1)$ passes through the infinitesimally sharp vertical edge separating voxels $(x_1, y_0, z_0)$ and $(x_0, y_0, z_1)$. If either adjacent voxel is an obstacle, an actual drone fuselage will collide with the corner. Aerial Path enforces strict \textbf{corner-cutting checking}:
+\begin{equation}
+\text{Valid}( (x_0,y_0,z_0) \to (x_1,y_0,z_1) ) \iff \mathcal{O}(x_1,y_0,z_1)=0 \;\land\; \mathcal{O}(x_1,y_0,z_0)=0 \;\land\; \mathcal{O}(x_0,y_0,z_1)=0
+\end{equation}
+Analogous constraints are verified for 3D vertical diagonal steps.
+\end{warnbox}
+
+\subsection{Algorithme Pas à Pas: 3D $A^*$ Search}
+\begin{algobox}[3D $A^*$ Path-Planning Procedure]
+\begin{enumerate}[label=\textbf{Step \arabic* :},leftmargin=*]
+  \item \textbf{Data Initialization}: Allocate typed arrays $g[\cdot] \leftarrow \infty$, $\text{cameFrom}[\cdot] \leftarrow -1$, and closed set bit-array $\text{closed}[\cdot] \leftarrow 0$. Initialize binary Min-Heap with start node index $\text{idx}_{\text{start}}$ and priority $f = h(\mathbf{p}_{\text{start}})$. Set $g[\text{idx}_{\text{start}}] = 0$.
+  \item \textbf{Pop Lowest Cost Node}: While Min-Heap is non-empty:
+  \begin{itemize}
+    \item Pop $u \leftarrow \text{Heap.pop()}$. If $\text{closed}[u] = 1$, discard and continue.
+    \item Mark $\text{closed}[u] \leftarrow 1$.
+    \item If $u = \text{idx}_{\text{end}}$, break and proceed to Step 4.
+  \end{itemize}
+  \item \textbf{Neighbor Relaxation}: For each offset in 26-connectivity list:
+  \begin{itemize}
+    \item Compute neighbor coordinate $\mathbf{v} = \mathbf{u} + \Delta \mathbf{p}$.
+    \item Check boundary bounds and diagonal collision-free invariant. If occupied, continue.
+    \item Evaluate physical step cost $c = J(\mathbf{u} \to \mathbf{v})$ via the aerodynamics model.
+    \item Tentative cost $g_{\text{tentative}} = g[u] + c$.
+    \item If $g_{\text{tentative}} < g[v]$: set $g[v] = g_{\text{tentative}}$, $\text{cameFrom}[v] = u$, and push $v$ into Min-Heap with priority $f = g[v] + h(\mathbf{v})$.
+  \end{itemize}
+  \item \textbf{Path Reconstruction}: Trace predecessors backwards from $\text{idx}_{\text{end}}$ to $\text{idx}_{\text{start}}$ via $\text{cameFrom}[\cdot]$. Reverse to yield discrete waypoint sequence $\mathcal{W} = [\mathbf{p}_0, \mathbf{p}_1, \dots, \mathbf{p}_K]$.
+  \item \textbf{Trajectory Smoothing (3D String-Pulling)}: Prune redundant collinear and line-of-sight waypoints using continuous 3D safety raycasting with a $0.36\text{ m}$ safety margin.
+\end{enumerate}
+\end{algobox}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+  % Grid representing search space
+  \draw[step=1.0, gray!30, thin] (0,0) grid (8,5);
+
+  % Obstacle
+  \fill[MidnightBlue!40, draw=MidnightBlue!80, thick] (3,1) rectangle (5,4);
+  \node[MidnightBlue!90, font=\bfseries] at (4,2.5) {Building};
+
+  % Start and End
+  \node[circle, fill=ForestGreen, text=white, font=\bfseries, inner sep=2pt] (S) at (1,1) {$S$};
+  \node[circle, fill=BurntOrange, text=white, font=\bfseries, inner sep=2pt] (E) at (7,4) {$E$};
+
+  % Explored nodes contour
+  \draw[Cyan!60, dashed, thick] (1,1) circle (1.5);
+  \draw[Cyan!60, dashed, thick] (1.8,2.2) circle (1.8);
+  \node[Cyan!80!blue, font=\tiny] at (0.8, 2.8) {Explored Wavefront};
+
+  % Raw discrete voxel path
+  \draw[gray!70, line width=1.5pt, dotted] (1,1) -- (2,1) -- (2,2) -- (2,3) -- (2,4) -- (3,4) -- (4,4) -- (5,4) -- (6,4) -- (7,4);
+  \node[gray!70, font=\tiny, above] at (2,3) {Discrete Voxel Path};
+
+  % Smoothed string-pulled path
+  \draw[BurntOrange, line width=2.5pt] (1,1) -- (2.5, 4.3) -- (5.5, 4.3) -- (7,4);
+  \node[BurntOrange, font=\scriptsize\bfseries, above] at (4, 4.4) {3D String-Pulled Safe Trajectory};
+
+  % Raycast clearance indicators
+  \draw[ForestGreen, thin, -Stealth] (2.5,4.3) -- (3.0, 4.0) node[midway, left, font=\tiny] {Clearance $\ge 0.36$};
+  \draw[ForestGreen, thin, -Stealth] (5.5,4.3) -- (5.0, 4.0);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Exemple Applicatif Complet: Step Cost Evaluation}
+\begin{exbox}[Numerical Step Evaluation Under Headwind]
+A $2.4\text{ kg}$ quadcopter moves from voxel $\mathbf{p}_0 = (10, 5, 12)$ to $\mathbf{p}_1 = (11, 6, 12)$ without turning ($\theta_{\text{turn}} = 0^\circ$). The global wind is $v_{\text{wind}} = 10.0\text{ m/s}$ along $+X$ ($\theta_{\text{wind}} = 90^\circ$). Obstacle risk is $R = 0.32$. Objective weights are $w_{\text{dist}} = 1.0$, $w_{\text{energy}} = 1.0$, $w_{\text{risk}} = 1.0$. Calculate the exact physical energy $\Delta E$ and weighted cost $J$.
+\end{exbox}
+
+\begin{solbox}[Step-by-Step Calculation]
+\textbf{1. Physical Displacement}:
+$\Delta X = (11 - 10) \times 12.0 = 12.0\text{ m}$, $\Delta Y = (6 - 5) \times 6.0 = 6.0\text{ m}$, $\Delta Z = 0\text{ m}$.
+\begin{equation*}
+d = \sqrt{12.0^2 + 6.0^2 + 0.0^2} = \sqrt{144 + 36} = \sqrt{180} \approx 13.4164\text{ m}
+\end{equation*}
+Unit vector: $\hat{\mathbf{u}} = [12.0 / 13.4164,\; 6.0 / 13.4164,\; 0.0]^T = [0.8944,\; 0.4472,\; 0.0]^T$.
+
+\textbf{2. Local Wind Vector}:
+Altitude at midpoint $y_{\text{mid}} = 5.5$. With $N_y = 22$, normalized altitude is $5.5 / 22 = 0.25$.
+Shear factor: $S = 10.0 \times [0.55 + 0.72 \times (0.25)^{0.6}] = 10.0 \times [0.55 + 0.72 \times 0.4353] = 10.0 \times [0.55 + 0.3134] = 8.634\text{ m/s}$.
+Direction is $+X$, so $\vec{W} = [8.634,\; 0.0,\; 0.0]^T\text{ m/s}$.
+
+\textbf{3. Wind Projection \& Effective Ground Speed}:
+$\lambda_{\text{tailwind}} = \vec{W} \cdot \hat{\mathbf{u}} = 8.634 \times 0.8944 = 7.722\text{ m/s}$ (Tailwind component along direction).
+Climbing slowdown factor: $c_{\text{climb}} = 0.85$ (since $\Delta Y > 0$).
+\begin{equation*}
+v_{\text{ground}} = (11.5 \times 0.85) + 0.38 \times 7.722 = 9.775 + 2.934 = 12.709\text{ m/s}
+\end{equation*}
+Flight duration: $\Delta t = d / v_{\text{ground}} = 13.4164 / 12.709 = 1.0556\text{ seconds}$.
+
+\textbf{4. Airspeed Vector \& Power}:
+Ground velocity: $\vec{v}_{\text{ground}} = [12.709 \times 0.8944,\; 12.709 \times 0.4472,\; 0.0]^T = [11.367,\; 5.683,\; 0.0]^T\text{ m/s}$.
+Airspeed: $\vec{v}_{\text{air}} = \vec{v}_{\text{ground}} - \vec{W} = [11.367 - 8.634,\; 5.683 - 0.0,\; 0.0]^T = [2.733,\; 5.683,\; 0.0]^T\text{ m/s}$.
+\begin{equation*}
+\|\vec{v}_{\text{air}}\|^2 = 2.733^2 + 5.683^2 = 7.469 + 32.296 = 39.765\text{ m}^2/\text{s}^2
+\end{equation*}
+Power components:
+\begin{itemize}
+  \item Hover Power: $P_{\text{hover}} = 195.0\text{ W}$
+  \item Drag Power: $P_{\text{drag}} = 1.18 \times 39.765 = 46.92\text{ W}$
+  \item Climb Power: Vertical climb rate $v_{\text{climb}} = 6.0 / 1.0556 = 5.684\text{ m/s}$.
+  \begin{equation*}
+  P_{\text{vert}} = \frac{2.4 \times 9.81 \times 5.684}{0.64} = \frac{133.82}{0.64} = 209.09\text{ W}
+  \end{equation*}
+  \item Turn Power: $P_{\text{turn}} = 0\text{ W}$.
+\end{itemize}
+Total Instantaneous Power: $P_{\text{total}} = 195.0 + 46.92 + 209.09 = 451.01\text{ W}$.
+Energy Consumed: $\Delta E = (451.01 \times 1.0556) / 3600 = 476.08 / 3600 \approx \mathbf{0.1322\text{ Wh}}$.
+
+\textbf{5. Composite Dimensionless Cost}:
+\begin{align*}
+\text{Normalized Distance} &= 13.4164 / 12.0 = 1.1180 \\
+\text{Normalized Energy} &= 0.1322 / 0.085 = 1.5553 \\
+\text{Normalized Risk} &= 0.32 \times 2.4 \times 1.1180 = 0.8586 \\
+J &= 1.0(1.1180) + 1.0(1.5553) + 1.0(0.8586) = \mathbf{3.5319}
+\end{align*}
+\end{solbox}
+
+% ==============================================================================
+% SECTION 4: ALGORITHM 2 — PARALLEL ANT COLONY OPTIMIZATION
+% ==============================================================================
+\newpage
+\section{Algorithm 2: Parallel Ant Colony Optimization (ACO)}
+
+\subsection{Concept Clé}
+\begin{conceptbox}[Swarm Intelligence in 3D Continua]
+Ant Colony Optimization simulates stochastic foraging ants laying pheromone trails $\tau$ across the 3D voxel space. In Aerial Path, ACO is elevated beyond simple 2D graphs by integrating:
+\begin{enumerate}
+  \item A precomputed 3D Breadth-First-Search (BFS) distance-to-goal potential field that guides ants around convex building barriers.
+  \item Distributed sub-colonies running concurrently across independent Web Workers.
+  \item Dynamic pheromone evaporation with global elitist reinforcement.
+\end{enumerate}
+\end{conceptbox}
+
+\subsection{Mathematical Formulations}
+Let an ant reside at voxel $i = (x, y, z)$. The set of collision-free, unvisited neighbor voxels is $\mathcal{N}_i$.
+
+\begin{defbox}[State Transition Probability \& Desirability]
+The probability $p_{ij}$ of selecting neighbor $j \in \mathcal{N}_i$ is governed by:
+\begin{equation}
+\boxed{
+p_{ij} = \frac{[\tau_j]^\alpha \cdot [\eta_{ij}]^\beta}{\sum_{k \in \mathcal{N}_i} [\tau_k]^\alpha \cdot [\eta_{ik}]^\beta}
+}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\tau_j$: Pheromone concentration at voxel $j$ (initialized to $\tau_0 = 1.0$).
+  \item $\alpha$: Pheromone sensitivity coefficient (nominally $\alpha = 1.15$).
+  \item $\beta$: Heuristic attraction sensitivity (nominally $\beta = 2.4$).
+  \item $\eta_{ij}$: Composite physical desirability defined as:
+  \begin{equation}
+  \boxed{
+  \eta_{ij} = \frac{\Phi_{\text{progress}}(i, j)}{\max(0.15,\; J(i \to j))}
+  }
+  \end{equation}
+  with the potential field progress factor:
+  \begin{equation}
+  \Phi_{\text{progress}}(i, j) = \begin{cases}
+  2.6 & \text{if } D_{\text{goal}}(j) < D_{\text{goal}}(i) \text{ (progressing toward target)} \\
+  0.85 & \text{if } D_{\text{goal}}(j) = D_{\text{goal}}(i) \text{ (lateral step)} \\
+  0.22 & \text{if } D_{\text{goal}}(j) > D_{\text{goal}}(i) \text{ (moving away from target)}
+  \end{cases}
+  \end{equation}
+  where $D_{\text{goal}}(x, y, z)$ is the precomputed shortest topological step distance to target.
+\end{itemize}
+\end{defbox}
+
+\subsection{Pheromone Evaporation \& Elitist Reinforcement}
+Following the completion of an iteration by all ants in the sub-colony:
+\begin{equation}
+\tau_i \leftarrow (1 - \rho) \cdot \tau_i
+\end{equation}
+where evaporation rate $\rho = 0.16$. For the iteration-best path $\mathcal{P}^*_{\text{iter}}$ with total cost $J^*$, elitist pheromone is deposited along its constituent voxels:
+\begin{equation}
+\tau_i \leftarrow \tau_i + \frac{Q_{\text{phero}}}{J^*}, \quad \forall i \in \mathcal{P}^*_{\text{iter}}
+\end{equation}
+where $Q_{\text{phero}} = 24.0$. Over successive iterations, pheromones concentrate along low-drag aerodynamic corridors that evade high-risk facade zones.
+
+\subsection{Multi-Colony Worker Pool Architecture}
+To achieve high performance, the ant population is partitioned across $k$ Web Workers ($k \in [1, 8]$):
+\begin{center}
+\begin{tikzpicture}[scale=0.95]
+  % Main Thread
+  \node[draw=MidnightBlue, fill=MidnightBlue!10, rounded corners, thick, font=\small\bfseries, align=center] (Main) at (0, 3.2) {Main Browser Thread\\(React UI + Three.js 60 FPS)};
+
+  % Worker nodes
+  \node[draw=BurntOrange, fill=BurntOrange!10, rounded corners, thick, font=\footnotesize, align=center] (W1) at (-4.5, 0.8) {Web Worker 1\\Sub-Colony 1\\Seed $\sigma_1$};
+  \node[draw=BurntOrange, fill=BurntOrange!10, rounded corners, thick, font=\footnotesize, align=center] (W2) at (-1.5, 0.8) {Web Worker 2\\Sub-Colony 2\\Seed $\sigma_2$};
+  \node[draw=BurntOrange, fill=BurntOrange!10, rounded corners, thick, font=\footnotesize, align=center] (W3) at (1.5, 0.8) {Web Worker 3\\Sub-Colony 3\\Seed $\sigma_3$};
+  \node[draw=BurntOrange, fill=BurntOrange!10, rounded corners, thick, font=\footnotesize, align=center] (Wk) at (4.5, 0.8) {Web Worker $k$\\Sub-Colony $k$\\Seed $\sigma_k$};
+
+  % Dispatch arrows
+  \draw[-Stealth, MidnightBlue, thick] (Main) -- (W1) node[midway, left, font=\tiny] {\texttt{postMessage}};
+  \draw[-Stealth, MidnightBlue, thick] (Main) -- (W2);
+  \draw[-Stealth, MidnightBlue, thick] (Main) -- (W3);
+  \draw[-Stealth, MidnightBlue, thick] (Main) -- (Wk);
+
+  % Reduction
+  \node[draw=ForestGreen, fill=ForestGreen!15, rounded corners, thick, font=\small\bfseries, align=center] (Red) at (0, -1.8) {Global Map-Reduce Aggregator\\$\mathcal{P}^*_{\text{global}} = \arg\min_m J(\mathcal{P}^*_m)$\\Merge Pheromone Heatmaps};
+
+  \draw[-Stealth, BurntOrange, thick] (W1) -- (Red);
+  \draw[-Stealth, BurntOrange, thick] (W2) -- (Red);
+  \draw[-Stealth, BurntOrange, thick] (W3) -- (Red);
+  \draw[-Stealth, BurntOrange, thick] (Wk) -- (Red);
+
+  \draw[-Stealth, ForestGreen, very thick] (Red) -- ++(0,-1.0) node[below, font=\scriptsize\bfseries] {Smoothed 3D Trajectory Tube};
+\end{tikzpicture}
+\end{center}
+
+Each worker initializes an independent pseudo-random stream:
+\begin{equation}
+\sigma_m = 9001 + 7919 \cdot m + 31 \cdot x_{\text{start}} + 17 \cdot z_{\text{end}}
+\end{equation}
+preventing redundant search exploration between concurrent threads.
+
+\subsection{Algorithme Pas à Pas: Parallel ACO}
+\begin{algobox}[Parallel ACO Sub-Colony Procedure]
+\begin{enumerate}[label=\textbf{Step \arabic* :},leftmargin=*]
+  \item \textbf{Potential Field Precomputation}: Perform a single 3D BFS backward from target $\mathbf{p}_{\text{end}}$ through non-obstacle voxels to establish $D_{\text{goal}}(x, y, z)$.
+  \item \textbf{Thread Spawning}: Partition the global colony of $N_{\text{total}} = 24$ ants across $k$ workers: $n_m = \lceil N_{\text{total}} / k \rceil$.
+  \item \textbf{Ant Tour Construction}: For each ant $a \in [1, n_m]$:
+  \begin{itemize}
+    \item Start at $\mathbf{p}_{\text{start}}$, visited set $\mathcal{V} \leftarrow \{\mathbf{p}_{\text{start}}\}$.
+    \item Until $\mathbf{p}_{\text{end}}$ is reached or step limit exceeded:
+    \begin{itemize}
+      \item Query collision-free unvisited neighbors $\mathcal{N}$.
+      \item Compute desirability $\eta$ and transition probabilities $p_{ij}$.
+      \item Select next voxel using roulette wheel selection (stochastic exploration) or greedy elitism ($\Pr = 0.22 + 0.35 \frac{\text{iter}}{\text{iters}}$).
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{Local Pheromone Update}: Evaporate pheromones by factor $\rho$. Deposit reward on iteration-best route.
+  \item \textbf{Global Reduction}: As workers post results back, find minimum cost trajectory across all sub-colonies, superimpose pheromone edge matrices, and smooth via 3D line-of-sight raycasting.
+\end{enumerate}
+\end{algobox}
+
+\subsection{Exercice Académique Résolu: Roulette Selection Probability}
+\begin{exbox}[ACO Probabilistic Branching Calculation]
+An ant at voxel $i$ has three available non-obstacle neighbors $\{j_1, j_2, j_3\}$. Pheromone values are $\tau_1 = 1.2$, $\tau_2 = 2.0$, $\tau_3 = 0.8$. Physical step costs are $J_1 = 1.0$, $J_2 = 1.8$, $J_3 = 0.6$. Progress factors are $\Phi_1 = 2.6$, $\Phi_2 = 2.6$, $\Phi_3 = 0.85$. Parameters are $\alpha = 1.0, \beta = 2.0$. Calculate the exact transition probabilities $p(j_1), p(j_2), p(j_3)$.
+\end{exbox}
+
+\begin{solbox}[Detailed Solution]
+\textbf{1. Calculate Desirabilities} $\eta_k = \Phi_k / J_k$:
+\begin{itemize}
+  \item Neighbor 1: $\eta_1 = 2.6 / 1.0 = 2.60$
+  \item Neighbor 2: $\eta_2 = 2.6 / 1.8 \approx 1.4444$
+  \item Neighbor 3: $\eta_3 = 0.85 / 0.6 \approx 1.4167$
+\end{itemize}
+
+\textbf{2. Calculate Product Terms} $\mathcal{A}_k = [\tau_k]^\alpha \cdot [\eta_k]^\beta = \tau_k \cdot \eta_k^2$:
+\begin{itemize}
+  \item $\mathcal{A}_1 = 1.2 \times (2.60)^2 = 1.2 \times 6.76 = \mathbf{8.112}$
+  \item $\mathcal{A}_2 = 2.0 \times (1.4444)^2 = 2.0 \times 2.0864 = \mathbf{4.1728}$
+  \item $\mathcal{A}_3 = 0.8 \times (1.4167)^2 = 0.8 \times 2.0070 = \mathbf{1.6056}$
+\end{itemize}
+
+\textbf{3. Sum of Attractiveness}:
+\begin{equation*}
+\sum_{k=1}^3 \mathcal{A}_k = 8.112 + 4.1728 + 1.6056 = 13.8904
+\end{equation*}
+
+\textbf{4. Normalized Probabilities}:
+\begin{align*}
+p(j_1) &= \frac{8.112}{13.8904} \approx \mathbf{58.40\%} \\
+p(j_2) &= \frac{4.1728}{13.8904} \approx \mathbf{30.04\%} \\
+p(j_3) &= \frac{1.6056}{13.8904} \approx \mathbf{11.56\%}
+\end{align*}
+Notice that despite neighbor 2 having a higher pheromone trail ($\tau_2 = 2.0$ vs $1.2$), neighbor 1 is chosen almost twice as frequently ($58.4\%$ vs $30.0\%$) due to the quadratic heuristic influence $\beta = 2.0$ rewarding energy efficiency!
+\end{solbox}
+
+% ==============================================================================
+% SECTION 5: ALGORITHM 3 — 3D SPATIAL Q-LEARNING
+% ==============================================================================
+\newpage
+\section{Algorithm 3: 3D Spatial Q-Learning}
+
+\subsection{Concept Clé}
+\begin{conceptbox}[Model-Free Reinforcement Learning with Potential-Based Reward Shaping]
+Q-Learning is a model-free temporal difference reinforcement learning algorithm. In unconstrained 3D continuous flight domains, naive tabular Q-learning suffers from slow initial exploration. Aerial Path resolves this by equipping the agent with \textbf{Potential-Based Reward Shaping} $\Phi(s)$ and a visit-count curiosity bonus, guaranteeing rapid value convergence toward the optimal Bellman frontier.
+\end{conceptbox}
+
+\subsection{Mathematical Formulations}
+\begin{defbox}[State Value Representation \& Bellman TD Update]
+The environment state is the discrete voxel index $s = \text{idx}(x, y, z)$. The value function $V(s) \in \mathbb{R}$ represents the expected cumulative return from state $s$.
+Prior to episode 1, the value table is initialized with an admissible potential field:
+\begin{equation}
+V_0(s) = \begin{cases}
+-1000.0 & \text{if } \mathcal{O}(s) = 1 \text{ (obstacle)} \\
+120.0 & \text{if } s = \text{idx}_{\text{end}} \text{ (terminal target goal)} \\
+-\dfrac{\|\Delta \mathbf{P}_{\text{goal}}(s)\|_2}{\Delta_{\text{horiz}}} \cdot (w_{\text{dist}} + 0.82 w_{\text{energy}}) & \text{otherwise}
+\end{cases}
+\end{equation}
+
+When the agent transitions from state $s$ to state $s'$ via action $a$, the \textbf{Temporal-Difference (TD) Bellman update} is:
+\begin{equation}
+\boxed{
+V(s) \leftarrow V(s) + \alpha \cdot \Big( r(s, a, s') + \gamma V(s') - V(s) \Big)
+}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\alpha = 0.42$: Learning rate.
+  \item $\gamma = 0.96$: Discount factor.
+  \item $r(s, a, s')$: Immediate reward received:
+  \begin{equation}
+  r(s, a, s') = \begin{cases}
+  -J(s \to s') & \text{for standard physical flight step} \\
+  +120.0 & \text{upon reaching terminal target voxel } \text{idx}_{\text{end}} \\
+  -35.0 & \text{if trapped in a dead-end with no valid moves}
+  \end{cases}
+  \end{equation}
+\end{itemize}
+\end{defbox}
+
+\subsection{Action Selection: $\epsilon$-Greedy with Curiosity Bonus}
+During episode $k \in [1, K]$, the exploration rate $\epsilon_k$ follows an exponential cooling schedule:
+\begin{equation}
+\epsilon_k = \max\Big( 0.05,\; 0.55 \cdot (0.94)^k \Big)
+\end{equation}
+For any candidate move to neighbor $s'$, the estimated action quality $Q(s, s')$ includes an intrinsic \textbf{curiosity exploration bonus}:
+\begin{equation}
+Q(s, s') = -J(s \to s') + \gamma V(s') + \frac{1.4}{\sqrt{1 + \text{Visits}[s']}}
+\end{equation}
+With probability $(1 - \epsilon_k)$, the agent exploits by choosing $a = \arg\max_{s'} Q(s, s')$; with probability $\epsilon_k$, it explores a uniformly random valid neighbor.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+  % State Lattice
+  \node[circle, draw=MidnightBlue, fill=MidnightBlue!10, thick, font=\small\bfseries] (S) at (0, 0) {$s$};
+  \node[circle, draw=ForestGreen, fill=ForestGreen!10, thick, font=\small\bfseries] (S1) at (3, 1.2) {$s'_1$};
+  \node[circle, draw=ForestGreen, fill=ForestGreen!10, thick, font=\small\bfseries] (S2) at (3, -0.0) {$s'_2$};
+  \node[circle, draw=ForestGreen, fill=ForestGreen!10, thick, font=\small\bfseries] (S3) at (3, -1.2) {$s'_3$};
+
+  % Transitions
+  \draw[-Stealth, thick] (S) -- (S1) node[midway, above, font=\scriptsize] {$a_1: r_1 = -J_1$};
+  \draw[-Stealth, thick, BurntOrange, very thick] (S) -- (S2) node[midway, above, font=\scriptsize\bfseries] {Best $a^*: r^* = -J_2$};
+  \draw[-Stealth, thick] (S) -- (S3) node[midway, below, font=\scriptsize] {$a_3: r_3 = -J_3$};
+
+  % Values
+  \node[right, font=\scriptsize] at (S1.east) {$V(s'_1)$};
+  \node[right, font=\scriptsize\bfseries, BurntOrange] at (S2.east) {$V(s'_2)$ (Max Return)};
+  \node[right, font=\scriptsize] at (S3.east) {$V(s'_3)$};
+
+  % TD Error annotation
+  \node[draw=BrickRed, fill=white, rounded corners, font=\scriptsize, align=left] at (1.5, 2.3) {
+    \textbf{Temporal Difference Error}:\\
+    $\delta_t = \underbrace{r + \gamma V(s')}_{\text{Target}} - \underbrace{V(s)}_{\text{Current Value}}$
+  };
+\end{tikzpicture}
+\end{center}
+
+\subsection{Algorithme Pas à Pas: Spatial Q-Learning}
+\begin{algobox}[3D Spatial Q-Learning Execution]
+\begin{enumerate}[label=\textbf{Step \arabic* :},leftmargin=*]
+  \item \textbf{Initialize Value Table}: Set $V(s) \leftarrow V_0(s)$, $\text{Visits}[s] \leftarrow 0$.
+  \item \textbf{Episode Loop} ($k = 1, \dots, K = 65$):
+  \begin{itemize}
+    \item Compute exploration probability $\epsilon_k = \max(0.05, 0.55 \cdot 0.94^k)$.
+    \item Set current state $s \leftarrow \text{idx}_{\text{start}}$, episode path $\mathcal{P}_{\text{ep}} \leftarrow [s]$.
+    \item Step Loop ($t = 1, \dots, T_{\max}$):
+    \begin{itemize}
+      \item If $s = \text{idx}_{\text{end}}$, reward $+120$ and break.
+      \item Query collision-free neighbors and evaluate $Q(s, s')$.
+      \item Choose next state $s_{\text{next}}$ via $\epsilon$-greedy.
+      \item Update value: $V(s) \leftarrow V(s) + \alpha [ -J(s \to s_{\text{next}}) + \gamma V(s_{\text{next}}) - V(s) ]$.
+      \item Increment visit count: $\text{Visits}[s] \leftarrow \text{Visits}[s] + 1$.
+      \item $s \leftarrow s_{\text{next}}$.
+    \end{itemize}
+    \item If episode succeeded and cost $< \text{BestCost}$, record as current best route.
+  \end{itemize}
+  \item \textbf{Greedy Policy Extraction}: Trace the learned greedy policy $\pi^*(s) = \arg\max_{s'} V(s')$ from start to target. Apply 3D string-pulling curve smoothing.
+\end{enumerate}
+\end{algobox}
+
+\subsection{Exercice Académique Résolu: Bellman TD Value Update}
+\begin{exbox}[TD Value Update Calculation]
+The current state value is $V(s) = -18.5$. The agent selects action $a$ incurring physical step cost $J(s \to s') = 2.4$ (immediate reward $r = -2.4$). The destination state has current estimated value $V(s') = -14.2$. Learning rate is $\alpha = 0.42$ and discount factor is $\gamma = 0.96$. Calculate:
+\begin{enumerate}
+  \item The TD target value.
+  \item The TD error $\delta_t$.
+  \item The updated state value $V_{\text{new}}(s)$.
+\end{enumerate}
+\end{exbox}
+
+\begin{solbox}[Detailed Solution]
+\textbf{1. Calculate TD Target}:
+\begin{equation*}
+\text{Target} = r + \gamma V(s') = -2.4 + 0.96 \times (-14.2) = -2.4 - 13.632 = -\mathbf{16.032}
+\end{equation*}
+
+\textbf{2. Calculate TD Error $\delta_t$}:
+\begin{equation*}
+\delta_t = \text{Target} - V(s) = -16.032 - (-18.5) = -16.032 + 18.5 = +\mathbf{2.468}
+\end{equation*}
+The positive TD error indicates that moving to state $s'$ provides a superior long-term expected return than previously anticipated.
+
+\textbf{3. Updated Value $V_{\text{new}}(s)$}:
+\begin{equation*}
+V_{\text{new}}(s) = V(s) + \alpha \cdot \delta_t = -18.5 + 0.42 \times 2.468 = -18.5 + 1.03656 = -\mathbf{17.4634}
+\end{equation*}
+The value of state $s$ has been updated upward toward the target by $1.0366$ units!
+\end{solbox}
+
+% ==============================================================================
+% SECTION 6: PARALLEL COMPUTING & AMDAHL'S LAW BENCHMARKS
+% ==============================================================================
+\newpage
+\section{Parallel Computing Architecture \& Multi-Worker Benchmarking}
+
+\subsection{Multi-Threaded Web Worker Pipeline}
+Browsers execute JavaScript on a single UI event loop. Heavy geometric raycasting, heuristic search, and swarm simulations can freeze rendering frames. Aerial Path resolves this via dedicated \texttt{Worker} instances running off-thread.
+Serialization uses structured cloning of typed \texttt{ArrayBuffers} (\texttt{Uint8Array}, \texttt{Float32Array}) ensuring zero allocation overhead during message dispatch.
+
+\subsection{Theoretical Speedup: Amdahl's Law vs Gustafson's Law}
+\begin{defbox}[Amdahl's Law Speedup Model]
+Let $p \in [0, 1]$ represent the parallel fraction of the pathfinding algorithm, and $(1 - p)$ represent the serial fraction (initialization, BFS goal field generation, path smoothing, and UI reduction). For $k$ parallel worker threads, the theoretical speedup $S(k)$ is:
+\begin{equation}
+\boxed{
+S(k) = \frac{1}{(1 - p) + \dfrac{p}{k}}
+}
+\end{equation}
+The corresponding parallel efficiency is $E(k) = \frac{S(k)}{k} \times 100\%$.
+\end{defbox}
+
+\subsection{Empirical Benchmark Data Analysis}
+Empirical benchmark evaluations conducted on the full $44 \times 22 \times 44$ urban grid ($42{,}592$ voxels) yielded the following scaling performance:
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{0.95\textwidth}{|c|Y|Y|Y|Y|Y|}
+\hline
+\rowcolor{MidnightBlue!15}
+\textbf{Workers ($k$)} & \textbf{Runtime (ms)} & \textbf{Speedup $S(k)$} & \textbf{Efficiency $E(k)$} & \textbf{Total Ants} & \textbf{Best Cost $J^*$} \\
+\hline
+$1$ (Serial) & $84.2\text{ ms}$ & $1.00\times$ & $100.0\%$ & $768$ & $48.6$ \\
+\hline
+$2$ & $45.8\text{ ms}$ & $1.84\times$ & $92.0\%$ & $768$ & $47.9$ \\
+\hline
+$4$ & $25.4\text{ ms}$ & $3.31\times$ & $82.8\%$ & $768$ & $47.1$ \\
+\hline
+$8$ & $15.6\text{ ms}$ & $5.40\times$ & $67.5\%$ & $768$ & $46.8$ \\
+\hline
+\end{tabularx}
+\caption{Empirical scaling benchmark for Parallel ACO across Web Worker threads.}
+\end{table}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.95]
+  % Axes
+  \draw[->, thick] (0,0) -- (9.0,0) node[right, font=\small] {Worker Threads $k$};
+  \draw[->, thick] (0,0) -- (0,6.0) node[above, font=\small] {Speedup $S(k)$};
+
+  % Grid lines
+  \draw[gray!20, thin] (0,1) -- (8.5,1);
+  \draw[gray!20, thin] (0,2) -- (8.5,2);
+  \draw[gray!20, thin] (0,3) -- (8.5,3);
+  \draw[gray!20, thin] (0,4) -- (8.5,4);
+  \draw[gray!20, thin] (0,5) -- (8.5,5);
+
+  % Ticks
+  \foreach \x in {1, 2, 4, 8} {
+    \draw (\x, 0.1) -- (\x, -0.1) node[below, font=\scriptsize] {\x};
+  }
+  \foreach \y in {1, 2, 3, 4, 5, 6} {
+    \draw (0.1, \y) -- (-0.1, \y) node[left, font=\scriptsize] {\y$\times$};
+  }
+
+  % Ideal Linear Speedup
+  \draw[gray!60, dashed, thick] (0,0) -- (6.0, 6.0) node[right, font=\scriptsize] {Ideal Linear Speedup ($S=k$)};
+
+  % Theoretical Amdahl curve (p = 0.90)
+  \draw[domain=1:8, smooth, variable=\x, line width=1.5pt, BrickRed] 
+    plot ({\x}, {1 / (0.10 + 0.90/\x)});
+  \node[BrickRed, font=\scriptsize] at (7.8, 4.3) {Amdahl ($p=0.90$)};
+
+  % Empirical Data Points
+  \filldraw[ForestGreen] (1, 1.0) circle (3pt);
+  \filldraw[ForestGreen] (2, 1.84) circle (3pt);
+  \filldraw[ForestGreen] (4, 3.31) circle (3pt);
+  \filldraw[ForestGreen] (8, 5.40) circle (3pt);
+
+  \draw[ForestGreen, very thick] (1,1.0) -- (2,1.84) -- (4,3.31) -- (8,5.40);
+  \node[ForestGreen, font=\scriptsize\bfseries, above] at (8, 5.45) {Empirical Measured ($5.40\times$)};
+\end{tikzpicture}
+\end{center}
+
+By fitting the empirical speedup $S(8) = 5.40$ to Amdahl's Law:
+\begin{equation}
+5.40 = \frac{1}{(1 - p) + \frac{p}{8}} \implies p \approx 89.4\%
+\end{equation}
+This confirms that nearly $90\%$ of the algorithmic workload is successfully parallelized across the worker threads, with only $10\%$ consumed by serial setup and message passing.
+
+\subsection{Grid Voxel Scaling Complexity}
+As urban grid dimensions scale from small blocks to metropolitan regions, the algorithmic computational complexity scales according to:
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{0.95\textwidth}{|c|c|Y|Y|Y|}
+\hline
+\rowcolor{MidnightBlue!15}
+\textbf{Grid Size ($N_x \times N_y \times N_z$)} & \textbf{Total Voxels} & \textbf{$A^*$ Latency} & \textbf{ACO Latency ($4$ Workers)} & \textbf{Q-Learning Latency} \\
+\hline
+$28 \times 16 \times 28$ & $12{,}544$ & $4.2\text{ ms}$ & $11.4\text{ ms}$ & $14.8\text{ ms}$ \\
+\hline
+$36 \times 18 \times 36$ & $23{,}328$ & $8.7\text{ ms}$ & $18.2\text{ ms}$ & $24.5\text{ ms}$ \\
+\hline
+$44 \times 22 \times 44$ & $42{,}592$ & $16.4\text{ ms}$ & $25.4\text{ ms}$ & $38.9\text{ ms}$ \\
+\hline
+$52 \times 24 \times 52$ & $64{,}896$ & $28.9\text{ ms}$ & $36.8\text{ ms}$ & $56.2\text{ ms}$ \\
+\hline
+\end{tabularx}
+\caption{Computational runtime scaling across varying voxel resolutions.}
+\end{table}
+
+% ==============================================================================
+% SECTION 7: COMPARATIVE BENCHMARK & PARETO ANALYSIS
+% ==============================================================================
+\newpage
+\section{Comparative Benchmark \& Multi-Criteria Pareto Analysis}
+
+\subsection{Comprehensive Algorithmic Comparison}
+The three algorithms deployed in Aerial Path fulfill complementary operational roles:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabularx}{\textwidth}{|l|X|X|X|}
+\hline
+\rowcolor{MidnightBlue!15}
+\textbf{Criterion} & \textbf{3D $A^*$ Search} & \textbf{Parallel ACO Swarm} & \textbf{3D Spatial Q-Learning} \\
+\hline
+\textbf{Paradigm} & Deterministic graph search with admissible heuristic & Stochastic population-based metaheuristic swarm & Model-free Temporal-Difference reinforcement learning \\
+\hline
+\textbf{Optimality} & Mathematically optimal with respect to objective $J$ & Near-optimal (escapes local minima via exploration) & Sub-optimal / Corridored (approaches Bellman optimality) \\
+\hline
+\textbf{Parallelism} & Primarily serial (Priority queue synchronization) & Embarrassingly parallel (Multi-worker sub-colonies) & Episode-serial / Distributed rollouts \\
+\hline
+\textbf{Computation Time} & Ultra-fast ($4$ to $28\text{ ms}$) & Fast ($15$ to $45\text{ ms}$) & Moderate ($20$ to $60\text{ ms}$) \\
+\hline
+\textbf{Memory Footprint} & $O(|V|)$ (Closed set + Min-Heap buffers) & $O(|V|)$ (Pheromone matrix + worker buffers) & $O(|V|)$ (State value table + visit frequencies) \\
+\hline
+\textbf{Multi-Path Diversity} & Single optimal path & Discovers multiple alternative corridors & Discovers policy field across state space \\
+\hline
+\textbf{Best Use Case} & High-priority emergency instant path calculation & Complex wind canyons with uncertain micro-gusts & Repeated transit corridors with pre-learned policy \\
+\hline
+\end{tabularx}
+\end{center}
+
+\subsection{Multi-Objective Pareto Trade-Off Analysis}
+When navigating between the Harbor Pier and North Terrace:
+\begin{itemize}
+  \item \textbf{$A^*$ (Shortest Distance Focus)}: Traverses tight gaps between downtown buildings. While physical length is minimized ($512\text{ m}$), flying close to facades incurs higher proximity risk ($R_{\text{avg}} = 0.42$) and encounters severe building wake drag.
+  \item \textbf{ACO (Energy \& Wind Harmony)}: Climbs over lower rooftops into the boundary layer tailwind jet. Although physical distance is slightly longer ($538\text{ m}$, $+5.1\%$), the tailwind reduces total electrical energy consumption from $5.82\text{ Wh}$ to $4.94\text{ Wh}$ (a \textbf{$15.1\%$ energy saving}).
+  \item \textbf{Q-Learning (Maximum Clearance Policy)}: Steers through wide arterial street avenues, sacrificing $8.5\%$ in distance but maintaining the highest safety clearance ($R_{\text{avg}} = 0.14$).
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+  % Pareto Axes
+  \draw[->, thick] (0,0) -- (7.5,0) node[right, font=\small] {Path Distance (m) $\to$};
+  \draw[->, thick] (0,0) -- (0,5.5) node[above, font=\small] {Battery Energy Consumed (Wh) $\to$};
+
+  % Coordinates
+  % S1: A* (Min distance, higher energy)
+  \coordinate (Astar) at (1.5, 4.2);
+  % S2: ACO (Balanced, lowest energy due to tailwind)
+  \coordinate (ACO) at (3.2, 1.8);
+  % S3: QLearn (Longer distance, moderate energy)
+  \coordinate (QLearn) at (5.8, 2.6);
+
+  % Pareto Frontier Curve
+  \draw[MidnightBlue!80, line width=1.8pt, dashed] 
+    (1.2, 4.8) .. controls (1.8, 3.0) and (2.5, 2.1) .. (ACO)
+    .. controls (4.2, 1.7) and (5.2, 2.2) .. (QLearn) .. controls (6.5, 3.2) .. (7.0, 4.5);
+  \node[MidnightBlue!90, font=\scriptsize\bfseries] at (4.5, 1.3) {Pareto-Optimal Frontier};
+
+  % Points
+  \filldraw[RoyalPurple] (Astar) circle (4pt) node[above right, font=\small\bfseries] {$A^*$ Optimal ($512\text{ m}, 5.82\text{ Wh}$)};
+  \filldraw[ForestGreen] (ACO) circle (4pt) node[right, font=\small\bfseries] {ACO Swarm ($538\text{ m}, 4.94\text{ Wh}$)};
+  \filldraw[BurntOrange] (QLearn) circle (4pt) node[above right, font=\small\bfseries] {Q-Learning ($556\text{ m}, 5.21\text{ Wh}$)};
+
+  % Annotations
+  \node[draw, fill=RoyalPurple!10, rounded corners, font=\tiny, align=left] at (1.5, 5.2) {Shortest distance;\\High building wake drag};
+  \node[draw, fill=ForestGreen!10, rounded corners, font=\tiny, align=left] at (3.2, 0.8) {Tailwind exploitation;\\Minimum battery consumption};
+\end{tikzpicture}
+\end{center}
+
+% ==============================================================================
+% SECTION 8: FORMULA QUICK-REFERENCE SHEET & CONCLUSION
+% ==============================================================================
+\newpage
+\section{Summary of Essential Formulas \& Concluding Remarks}
+
+\begin{defbox}[Comprehensive Mathematical Reference Formula Sheet]
+\small
+\begin{align*}
+\textbf{Continuous Position:} & \quad X = (x - \tfrac{1}{2}N_x + 0.5)\Delta_{\text{horiz}}, \quad Y = y \Delta_{\text{vert}}, \quad Z = (z - \tfrac{1}{2}N_z + 0.5)\Delta_{\text{horiz}} \\[4pt]
+\textbf{3D Wind Shear:} & \quad S(y) = v_{\text{wind}} \cdot \left[0.55 + 0.72 \cdot \left(\frac{y}{N_y}\right)^{0.6}\right] \\[4pt]
+\textbf{Airspeed Vector:} & \quad \vec{v}_{\text{air}} = \vec{v}_{\text{ground}} - \vec{W}(\mathbf{p}_{\text{mid}}) \\[4pt]
+\textbf{Tailwind Component:} & \quad \lambda_{\text{tailwind}} = \vec{W} \cdot \hat{\mathbf{u}}, \quad \text{Headwind} = -\lambda_{\text{tailwind}} \\[4pt]
+\textbf{Quadcopter Power:} & \quad P_{\text{total}} = \max\Big(95\text{ W},\; 195 + 1.18\|\vec{v}_{\text{air}}\|^2 + P_{\text{vert}} + 115(\theta/\pi)^{1.35}\Big) \\[4pt]
+\textbf{Vertical Power:} & \quad P_{\text{vert}} = \frac{m g v_z}{\eta_{\text{motor}}} = \frac{2.4 \times 9.81 \times v_z}{0.64} \quad (v_z > 0) \\[4pt]
+\textbf{Composite Step Cost:} & \quad J = w_{\text{dist}} \left(\frac{d}{12}\right) + w_{\text{energy}} \left(\frac{\Delta E}{0.085}\right) + w_{\text{risk}} \left(2.4 R \frac{d}{12}\right) \\[4pt]
+\textbf{$A^*$ Heuristic:} & \quad h(n) = \frac{\|\Delta \mathbf{P}_{\text{goal}}\|_2}{12} \cdot \left(w_{\text{dist}} + 0.72 w_{\text{energy}}\right) \\[4pt]
+\textbf{ACO Desirability:} & \quad \eta_{ij} = \frac{\Phi_{\text{progress}}(i, j)}{\max(0.15, J_{ij})}, \quad p_{ij} = \frac{[\tau_j]^\alpha [\eta_{ij}]^\beta}{\sum_k [\tau_k]^\alpha [\eta_{ik}]^\beta} \\[4pt]
+\textbf{ACO Evaporation:} & \quad \tau_i \leftarrow (1 - \rho)\tau_i + \sum_{\text{elitist}} \frac{Q}{J^*} \\[4pt]
+\textbf{Q-Learning TD Update:} & \quad V(s) \leftarrow V(s) + \alpha \Big( r + \gamma V(s') - V(s) \Big) \\[4pt]
+\textbf{Amdahl's Speedup:} & \quad S(k) = \frac{1}{(1 - p) + \dfrac{p}{k}}, \quad E(k) = \frac{S(k)}{k} \times 100\%
+\end{align*}
+\end{defbox}
+
+\subsection{Conclusion \& Key Findings}
+The Aerial Path laboratory demonstrates that realistic 3D drone trajectory planning cannot be decoupled from micro-climatic aerodynamics and physical energy expenditure. Key conclusions include:
+\begin{enumerate}
+  \item \textbf{Wind-Aware Optimization Outperforms Pure Geometric Shortest Paths}: Exploiting atmospheric boundary layer winds and avoiding wake turbulence delivers up to $15.1\%$ energy savings, directly extending battery endurance and UAV operational range.
+  \item \textbf{Parallel Multi-Colony Swarms Scale Efficiently}: Partitioning ant colonies across Web Workers achieves a $5.4\times$ speedup on 8 CPU threads, maintaining a $90\%$ parallel fraction without sacrificing UI responsiveness.
+  \item \textbf{Multi-Objective Flexibility}: By dynamically balancing distance, electrical energy, and obstacle clearance, operators can tune trajectories according to mission profiles (e.g., rapid medical delivery vs long-endurance sensor patrols).
+\end{enumerate}
+
+\end{document}

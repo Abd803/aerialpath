@@ -1,0 +1,6 @@
+{
+  "name": "Aerial Path",
+  "description": "Interactive 3D drone path-planning laboratory with procedural city generation, wind physics, multi-worker A*, Ant Colony Optimization, and Q-Learning algorithms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
