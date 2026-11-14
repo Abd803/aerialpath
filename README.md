@@ -108,8 +108,8 @@ Includes a detailed LaTeX reference manual and compiled PDF covering the mathema
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/Abd803/aerial-path.git
+cd aerial-path
 npm install
 ```
 
