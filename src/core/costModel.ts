@@ -1,5 +1,6 @@
 import { voxelIndex, inBounds } from './cityGenerator.ts';
-import type { CostWeights, PathStepTelemetry, Vec3, WindConfig } from './types.ts';
+import { DEFAULT_DRONE } from './types.ts';
+import type { CostWeights, DroneSpec, PathStepTelemetry, Vec3, WindConfig } from './types.ts';
 
 export const CELL_HORIZONTAL_M = 12.0; // 1 grid X/Z cell = 12 meters
 export const CELL_VERTICAL_M = 6.0;    // 1 grid Y cell = 6 meters
@@ -66,8 +67,13 @@ export function evaluateStepCost(
   sizeZ: number,
   riskField: Float32Array,
   wind: WindConfig,
-  weights: CostWeights
+  weights: CostWeights,
+  drone: DroneSpec = DEFAULT_DRONE
 ): StepMetrics {
+  // Induced + profile hover baseline power scales with (mass)^(3/2) —
+  // disk actuator theory for geometrically similar multirotors.
+  const hoverPowerW = 195.0 * Math.pow(Math.max(0.2, drone.massKg / 2.4), 1.5);
+
   const dxM = (to.x - from.x) * CELL_HORIZONTAL_M;
   const dyM = (to.y - from.y) * CELL_VERTICAL_M;
   const dzM = (to.z - from.z) * CELL_HORIZONTAL_M;
@@ -77,7 +83,7 @@ export function evaluateStepCost(
     return {
       distanceM: 0,
       energyWh: 0,
-      instantPowerW: 190,
+      instantPowerW: hoverPowerW,
       flightTimeSec: 0,
       headwindMpS: 0,
       turnAngleDeg: 0,
@@ -124,7 +130,7 @@ export function evaluateStepCost(
   const turnSlowdown = 1.0 - 0.28 * turnPenaltyFactor;
   const effectiveGroundSpeed = Math.max(
     4.2,
-    Math.min(17.5, (NOMINAL_CRUISE_MPS * climbSlowdown * turnSlowdown) + tailwindDot * 0.38)
+    Math.min(17.5, (drone.cruiseMps * climbSlowdown * turnSlowdown) + tailwindDot * 0.38)
   );
 
   const flightTimeSec = distanceM / effectiveGroundSpeed;
@@ -140,23 +146,23 @@ export function evaluateStepCost(
   const airspeedSq = vxAir * vxAir + vyAir * vyAir + vzAir * vzAir;
 
   // Physical Power Model (Watts):
-  // 1. Induced + Profile hover baseline power: ~195 W
-  const hoverPowerW = 195.0;
-  // 2. Parasitic aerodynamic drag power: proportional to airspeed^2.5
-  const dragPowerW = 1.18 * airspeedSq;
+  // 1. Induced + Profile hover baseline power: ~195 W at 2.4 kg (scaled above)
+  // (hoverPowerW computed at function entry)
+  // 2. Parasitic aerodynamic drag power: proportional to airspeed^2
+  const dragPowerW = drone.dragFactor * airspeedSq;
   // 3. Potential energy climb/descent power:
   // Climbing requires m * g * vz / motor_efficiency (~0.68)
   // Descending reduces rotor thrust power by ~45% of potential rate
   let verticalPowerW = 0;
   if (dyM > 0) {
     const climbRate = dyM / flightTimeSec;
-    verticalPowerW = (DRONE_MASS_KG * GRAVITY * climbRate) / 0.64;
+    verticalPowerW = (drone.massKg * GRAVITY * climbRate) / 0.64;
   } else if (dyM < 0) {
     const descentRate = Math.abs(dyM) / flightTimeSec;
-    verticalPowerW = -Math.min(75.0, DRONE_MASS_KG * GRAVITY * descentRate * 0.42);
+    verticalPowerW = -Math.min(75.0, drone.massKg * GRAVITY * descentRate * 0.42);
   }
-  // 4. Banking / angular momentum maneuver power
-  const turnPowerW = 115.0 * turnPenaltyFactor;
+  // 4. Banking / angular momentum maneuver power — proportional to inertia (~mass)
+  const turnPowerW = 48.0 * drone.massKg * turnPenaltyFactor;
 
   const instantPowerW = Math.max(95.0, hoverPowerW + dragPowerW + verticalPowerW + turnPowerW);
   const energyWh = (instantPowerW * flightTimeSec) / 3600.0;
@@ -223,7 +229,8 @@ export function buildPathTelemetry(
   riskField: Float32Array,
   wind: WindConfig,
   weights: CostWeights,
-  batteryLimitWh: number
+  batteryLimitWh: number,
+  drone: DroneSpec = DEFAULT_DRONE
 ): {
   telemetry: PathStepTelemetry[];
   totalDistanceM: number;
@@ -246,6 +253,8 @@ export function buildPathTelemetry(
       batteryExceeded: false,
     };
   }
+
+  const hoverPowerW = 195.0 * Math.pow(Math.max(0.2, drone.massKg / 2.4), 1.5);
 
   const telemetry: PathStepTelemetry[] = [];
   let cumulativeDistanceM = 0;
@@ -282,7 +291,7 @@ export function buildPathTelemetry(
         cumulativeDistanceM: 0,
         segmentEnergyWh: 0,
         cumulativeEnergyWh: 0,
-        instantPowerW: 195,
+        instantPowerW: hoverPowerW,
         localEnergyIntensity: 0.25,
         altitudeM,
         terrainClearanceM,
@@ -297,7 +306,7 @@ export function buildPathTelemetry(
 
     const prev = pathPoints[i - 1];
     const prevPrev = i >= 2 ? pathPoints[i - 2] : null;
-    const step = evaluateStepCost(prev, pt, prevPrev, sizeX, sizeY, sizeZ, riskField, wind, weights);
+    const step = evaluateStepCost(prev, pt, prevPrev, sizeX, sizeY, sizeZ, riskField, wind, weights, drone);
 
     cumulativeDistanceM += step.distanceM;
     cumulativeEnergyWh += step.energyWh;

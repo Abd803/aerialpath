@@ -1,0 +1,60 @@
+/* AerialPath logo splash — splash fade-in, GSAP-driven intro, fade-out. */
+
+.ap-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  cursor: pointer;
+  /* "Splash effect": overlay pops in fast, then holds */
+  opacity: 0;
+  animation: ap-splash-in 0.45s ease-out 0.05s forwards;
+  transition: opacity 0.65s ease, visibility 0.65s ease;
+}
+
+.ap-splash--leaving {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes ap-splash-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.ap-splash__stage {
+  width: min(92vw, 1000px);
+}
+
+.ap-splash__stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.ap-splash__skip {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font: 500 13px/1 'Poppins', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ap-splash__skip:hover {
+  border-color: #0a9e7a;
+}
+
+.ap-splash__skip:focus-visible {
+  outline: 2px solid #0a9e7a;
+  outline-offset: 3px;
+}

@@ -7,8 +7,10 @@ import {
 import {
   AlgorithmResult,
   CostWeights,
+  DroneSpec,
   Vec3,
   WindConfig,
+  DEFAULT_DRONE,
 } from '../core/types.ts';
 
 export type WorkerRequest =
@@ -27,6 +29,7 @@ export type WorkerRequest =
       wind: WindConfig;
       weights: CostWeights;
       batteryLimitWh: number;
+      drone?: DroneSpec;
     }
   | {
       id: number;
@@ -43,6 +46,7 @@ export type WorkerRequest =
       riskField: Float32Array;
       wind: WindConfig;
       weights: CostWeights;
+      drone?: DroneSpec;
     };
 
 export type WorkerResponse =
@@ -67,6 +71,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   const req = event.data;
   try {
     if (req.type === 'run_single') {
+      const drone = req.drone ?? DEFAULT_DRONE;
       const result =
         req.algorithm === 'astar'
           ? runAStar(
@@ -80,7 +85,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
               req.riskField,
               req.wind,
               req.weights,
-              req.batteryLimitWh
+              req.batteryLimitWh,
+              drone
             )
           : runQLearning(
               req.start,
@@ -93,7 +99,9 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
               req.riskField,
               req.wind,
               req.weights,
-              req.batteryLimitWh
+              req.batteryLimitWh,
+              65,
+              drone
             );
 
       const response: WorkerResponse = {
@@ -116,7 +124,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         req.weights,
         req.workerId,
         req.iterations,
-        req.antsPerIteration
+        req.antsPerIteration,
+        req.drone ?? DEFAULT_DRONE
       );
       const workerRuntimeMs = Math.max(0.5, performance.now() - t0);
       const response: WorkerResponse = {

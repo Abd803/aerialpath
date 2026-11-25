@@ -85,23 +85,23 @@ export const AnalyticsModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Flight Analytics and Parallel Computing Benchmark"
-      className="fixed inset-x-0 top-16 bottom-28 z-30 flex items-center justify-center px-4 pointer-events-none"
+      className="fixed inset-x-2 top-14 bottom-3 z-30 flex items-center justify-center pointer-events-none sm:inset-x-0 sm:top-16 sm:bottom-28 sm:px-4"
     >
-      <div className="w-full max-w-[1040px] max-h-full flex flex-col bg-[#f8f6f0] border border-stone-900/15 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
+      <div className="flex max-h-full w-full max-w-[1040px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl pointer-events-auto">
         {/* Modal Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 bg-[#f1ede4] border-b border-stone-900/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <div>
-            <h2 className="text-base font-bold text-stone-900">
+            <h2 className="text-base font-bold text-ink">
               Aerodynamic Telemetry & Multi-Worker Pathfinding Lab
             </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
+            <p className="text-xs text-ink-2 mt-0.5">
               Active Route: {currentResult.label} · Distance {currentResult.totalDistanceM.toFixed(0)}m · Energy{' '}
               {currentResult.totalEnergyWh.toFixed(2)}Wh · Wind {wind.speed.toFixed(1)}m/s @ {wind.directionDeg}°
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 bg-stone-200/80 p-1 rounded-lg">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-3 p-1">
               {tabs.map((t) => (
                 <button
                   key={t.id}
@@ -109,8 +109,8 @@ export const AnalyticsModal: React.FC = () => {
                   onClick={() => setAnalyticsOpen(true, t.id)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     activeTab === t.id
-                      ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-white text-ink font-semibold shadow-xs'
+                      : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   {t.label}
@@ -122,7 +122,7 @@ export const AnalyticsModal: React.FC = () => {
               type="button"
               onClick={() => setAnalyticsOpen(false)}
               aria-label="Close Analytics Panel"
-              className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors"
+              className="p-2 text-ink-2 hover:text-ink hover:bg-surface-3 rounded-lg transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -130,20 +130,20 @@ export const AnalyticsModal: React.FC = () => {
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto space-y-6 p-3 sm:p-6">
           {/* TAB 1: ENERGY & ALTITUDE PROFILE */}
           {activeTab === 'telemetry' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-stone-900/10">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-line">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     01. Continuous Power, Cumulative Energy & Elevation Profile Along Route
                   </h3>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-2">
                     Models climb potential energy, parasitic headwind drag, banking turn penalties, and obstacle wake risk.
                   </p>
                 </div>
-                <div className="flex items-center gap-4 text-xs font-mono tabular-nums text-stone-700">
+                <div className="flex items-center gap-4 text-xs font-mono tabular-nums text-ink-2">
                   <span>
                     Battery Cap: <strong>{batteryLimitWh.toFixed(2)} Wh</strong>
                   </span>
@@ -163,20 +163,20 @@ export const AnalyticsModal: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Chart A: Instantaneous Power (W) & Cumulative Energy (Wh) */}
-                <div className="bg-white border border-stone-200/90 rounded-xl p-4">
+                <div className="bg-white border border-line rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-stone-800">
+                    <span className="text-xs font-semibold text-ink">
                       Instantaneous Rotor Power (W) & Cumulative Energy (Wh)
                     </span>
-                    <span className="text-[11px] font-mono text-stone-500">vs Route Distance (m)</span>
+                    <span className="text-[11px] font-mono text-ink-3">vs Route Distance (m)</span>
                   </div>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={profileData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                         <XAxis
                           dataKey="distanceM"
-                          tick={{ fontSize: 11, fill: '#57534e' }}
+                          tick={{ fontSize: 11, fill: '#475569' }}
                           unit="m"
                         />
                         <YAxis
@@ -192,8 +192,8 @@ export const AnalyticsModal: React.FC = () => {
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#fafaf9',
-                            borderColor: '#d6d3d1',
+                            backgroundColor: '#ffffff',
+                            borderColor: '#e2e8f0',
                             fontSize: '12px',
                             borderRadius: '8px',
                           }}
@@ -223,27 +223,27 @@ export const AnalyticsModal: React.FC = () => {
                 </div>
 
                 {/* Chart B: Altitude (m), Terrain Clearance (m), and Headwind (m/s) */}
-                <div className="bg-white border border-stone-200/90 rounded-xl p-4">
+                <div className="bg-white border border-line rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-stone-800">
+                    <span className="text-xs font-semibold text-ink">
                       Flight Altitude (m), Terrain Clearance & Headwind Component
                     </span>
-                    <span className="text-[11px] font-mono text-stone-500">vs Route Distance (m)</span>
+                    <span className="text-[11px] font-mono text-ink-3">vs Route Distance (m)</span>
                   </div>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={profileData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                         <XAxis
                           dataKey="distanceM"
-                          tick={{ fontSize: 11, fill: '#57534e' }}
+                          tick={{ fontSize: 11, fill: '#475569' }}
                           unit="m"
                         />
-                        <YAxis tick={{ fontSize: 11, fill: '#57534e' }} unit="m" />
+                        <YAxis tick={{ fontSize: 11, fill: '#475569' }} unit="m" />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#fafaf9',
-                            borderColor: '#d6d3d1',
+                            backgroundColor: '#ffffff',
+                            borderColor: '#e2e8f0',
                             fontSize: '12px',
                             borderRadius: '8px',
                           }}
@@ -284,12 +284,12 @@ export const AnalyticsModal: React.FC = () => {
           {/* TAB 2: CONVERGENCE CURVES */}
           {activeTab === 'convergence' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-stone-900/10">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-line">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     02. Optimization Convergence History ({currentResult.label})
                   </h3>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-2">
                     Tracks objective cost progression across search iterations (A* / ACO) and cumulative episode reward (Q-Learning).
                   </p>
                 </div>
@@ -302,7 +302,7 @@ export const AnalyticsModal: React.FC = () => {
                       className={`px-3 py-1 text-xs font-medium rounded-lg border transition-colors ${
                         currentResult.algorithm === alg
                           ? 'bg-amber-700 text-white border-amber-700'
-                          : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
+                          : 'bg-white text-ink-2 border-line-strong hover:bg-surface-2'
                       }`}
                     >
                       {alg === 'astar' ? 'A* Search' : alg === 'aco' ? 'Ant Colony (ACO)' : 'Q-Learning'}
@@ -311,14 +311,14 @@ export const AnalyticsModal: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white border border-stone-200/90 rounded-xl p-5">
+              <div className="bg-white border border-line rounded-xl p-5">
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={currentResult.convergence}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis
                         dataKey="iteration"
-                        tick={{ fontSize: 11, fill: '#57534e' }}
+                        tick={{ fontSize: 11, fill: '#475569' }}
                         label={{ value: 'Iteration / Episode', position: 'insideBottom', offset: -4, fontSize: 11 }}
                       />
                       <YAxis yAxisId="cost" tick={{ fontSize: 11, fill: '#b45309' }} />
@@ -376,12 +376,12 @@ export const AnalyticsModal: React.FC = () => {
           {/* TAB 3: ALGORITHM COMPARISON */}
           {activeTab === 'comparison' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-stone-900/10">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-line">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     03. Side-by-Side Algorithm Comparison (Shared Cost Function)
                   </h3>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-2">
                     All three algorithms evaluate the exact same 3D voxel obstacles, wind field, and physical energy equation.
                   </p>
                 </div>
@@ -389,17 +389,17 @@ export const AnalyticsModal: React.FC = () => {
                   type="button"
                   onClick={() => setCompareMode(true)}
                   disabled={isComputing}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg transition-colors disabled:opacity-60"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-depart hover:bg-depart-strong rounded-lg transition-colors disabled:opacity-60"
                 >
                   <Play className="w-3.5 h-3.5" />
                   {isComputing ? 'Running All 3 Workers...' : 'Run Compare All (A* + ACO + Q-Learning)'}
                 </button>
               </div>
 
-              <div className="overflow-x-auto bg-white border border-stone-200/90 rounded-xl">
+              <div className="overflow-x-auto bg-white border border-line rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-stone-200 bg-stone-100/70 text-stone-600 font-semibold">
+                    <tr className="border-b border-line bg-surface-2 text-ink-2 font-semibold">
                       <th className="py-3 px-4">Algorithm</th>
                       <th className="py-3 px-4">Distance</th>
                       <th className="py-3 px-4">Energy Used</th>
@@ -416,10 +416,10 @@ export const AnalyticsModal: React.FC = () => {
                       <tr
                         key={res.algorithm}
                         className={
-                          res.algorithm === currentResult.algorithm ? 'bg-amber-50/60' : 'hover:bg-stone-50'
+                          res.algorithm === currentResult.algorithm ? 'bg-arrive-soft' : 'hover:bg-surface-2'
                         }
                       >
-                        <td className="py-3 px-4 font-sans font-semibold text-stone-900">{res.label}</td>
+                        <td className="py-3 px-4 font-sans font-semibold text-ink">{res.label}</td>
                         <td className="py-3 px-4">{res.totalDistanceM.toFixed(0)} m</td>
                         <td className="py-3 px-4">{res.totalEnergyWh.toFixed(2)} Wh</td>
                         <td
@@ -430,7 +430,7 @@ export const AnalyticsModal: React.FC = () => {
                           {res.batteryExceeded ? 'EXCEEDED (0%)' : `${res.batteryRemainingPct.toFixed(1)}%`}
                         </td>
                         <td className="py-3 px-4">{res.flightTimeSec.toFixed(1)} s</td>
-                        <td className="py-3 px-4 font-semibold text-stone-900">{res.totalCost.toFixed(2)}</td>
+                        <td className="py-3 px-4 font-semibold text-ink">{res.totalCost.toFixed(2)}</td>
                         <td className="py-3 px-4">{res.nodesExplored.toLocaleString()}</td>
                         <td className="py-3 px-4">{res.runtimeMs.toFixed(1)} ms</td>
                         <td className="py-3 px-4 text-right font-sans">
@@ -439,8 +439,8 @@ export const AnalyticsModal: React.FC = () => {
                             onClick={() => setActiveAlgorithm(res.algorithm)}
                             className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
                               res.algorithm === currentResult.algorithm
-                                ? 'bg-stone-900 text-white border-stone-900'
-                                : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
+                                ? 'bg-ink text-white border-ink'
+                                : 'bg-white text-ink-2 border-line-strong hover:bg-surface-2'
                             }`}
                           >
                             {res.algorithm === currentResult.algorithm ? 'Active in 3D' : 'View in 3D'}
@@ -457,12 +457,12 @@ export const AnalyticsModal: React.FC = () => {
           {/* TAB 4: PARALLEL COMPUTING BENCHMARK */}
           {activeTab === 'benchmark' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-stone-900/10">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-line">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     04. Multi-Worker Parallel ACO Speedup, Efficiency & Grid Scaling
                   </h3>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-2">
                     Detected Hardware: <strong>{activeBench.hardwareThreads} Logical CPU Threads</strong> · Sub-colony
                     ants distributed across Web Worker Pool with synchronized pheromone reduction.
                   </p>
@@ -471,7 +471,7 @@ export const AnalyticsModal: React.FC = () => {
                   type="button"
                   onClick={() => void runBenchmark()}
                   disabled={isBenchmarking}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg transition-colors disabled:opacity-60"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-depart hover:bg-depart-strong rounded-lg transition-colors disabled:opacity-60"
                 >
                   <Cpu className="w-3.5 h-3.5" />
                   {isBenchmarking ? 'Benchmarking Worker Pool...' : 'Run Live Parallel Benchmark'}
@@ -480,21 +480,21 @@ export const AnalyticsModal: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Chart 1: Speedup & Parallel Efficiency vs Worker Count */}
-                <div className="bg-white border border-stone-200/90 rounded-xl p-4">
+                <div className="bg-white border border-line rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-stone-800 flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-700" />
+                    <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-depart" />
                       Speedup (S = T1 / Tp) & Efficiency (%) vs Worker Count
                     </span>
-                    <span className="text-[11px] font-mono text-stone-500">1W → 8W Pool</span>
+                    <span className="text-[11px] font-mono text-ink-3">1W → 8W Pool</span>
                   </div>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={activeBench.workerScaling}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                         <XAxis
                           dataKey="workers"
-                          tick={{ fontSize: 11, fill: '#57534e' }}
+                          tick={{ fontSize: 11, fill: '#475569' }}
                           unit=" Workers"
                         />
                         <YAxis yAxisId="speedup" tick={{ fontSize: 11, fill: '#b45309' }} unit="×" />
@@ -507,8 +507,8 @@ export const AnalyticsModal: React.FC = () => {
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#fafaf9',
-                            borderColor: '#d6d3d1',
+                            backgroundColor: '#ffffff',
+                            borderColor: '#e2e8f0',
                             fontSize: '12px',
                             borderRadius: '8px',
                           }}
@@ -535,24 +535,24 @@ export const AnalyticsModal: React.FC = () => {
                 </div>
 
                 {/* Chart 2: Runtime vs Voxel Grid Resolution */}
-                <div className="bg-white border border-stone-200/90 rounded-xl p-4">
+                <div className="bg-white border border-line rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-stone-800 flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
                       <Layers className="w-3.5 h-3.5 text-teal-700" />
                       Execution Runtime (ms) vs Voxel Grid Resolution
                     </span>
-                    <span className="text-[11px] font-mono text-stone-500">12.5k → 64.8k Voxels</span>
+                    <span className="text-[11px] font-mono text-ink-3">12.5k → 64.8k Voxels</span>
                   </div>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={activeBench.gridScaling}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-                        <XAxis dataKey="gridSizeLabel" tick={{ fontSize: 11, fill: '#57534e' }} />
-                        <YAxis tick={{ fontSize: 11, fill: '#57534e' }} unit="ms" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="gridSizeLabel" tick={{ fontSize: 11, fill: '#475569' }} />
+                        <YAxis tick={{ fontSize: 11, fill: '#475569' }} unit="ms" />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#fafaf9',
-                            borderColor: '#d6d3d1',
+                            backgroundColor: '#ffffff',
+                            borderColor: '#e2e8f0',
                             fontSize: '12px',
                             borderRadius: '8px',
                           }}

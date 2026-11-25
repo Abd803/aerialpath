@@ -11,12 +11,15 @@ import {
   AlgorithmType,
   CityGridData,
   CostWeights,
+  DroneSpec,
   GridScalePoint,
   ParallelBenchmarkReport,
   Vec3,
   WindConfig,
   WorkerScalePoint,
+  DEFAULT_DRONE,
 } from '../core/types.ts';
+import { runCoveragePlan } from '../core/coverage.ts';
 import type { WorkerRequest, WorkerResponse } from './pathWorker.ts';
 
 type DistributiveOmit<T, K extends keyof any> = T extends any ? Omit<T, K> : never;
@@ -86,10 +89,30 @@ class PathWorkerPool {
     wind: WindConfig,
     weights: CostWeights,
     batteryLimitWh: number,
-    acoWorkerCount: number = 4
+    acoWorkerCount: number = 4,
+    drone: DroneSpec = DEFAULT_DRONE
   ): Promise<AlgorithmResult> {
+    if (algorithm === 'coverage') {
+      // Coverage is a synchronous main-thread computation (dense sweep +
+      // BFS connectors) — no worker round-trip needed.
+      return runCoveragePlan(
+        start,
+        city.sizeX,
+        city.sizeY,
+        city.sizeZ,
+        city.obstacles,
+        city.terrainHeight,
+        city.riskField,
+        wind,
+        weights,
+        batteryLimitWh,
+        10, // fallback scan altitude; the store passes its own value directly
+        2,  // fallback line spacing
+        drone
+      );
+    }
     if (algorithm === 'aco') {
-      return this.executeParallelACO(city, start, end, wind, weights, batteryLimitWh, acoWorkerCount);
+      return this.executeParallelACO(city, start, end, wind, weights, batteryLimitWh, acoWorkerCount, 24, 24, drone);
     }
 
     this.ensureWorkers(2);
@@ -106,7 +129,8 @@ class PathWorkerPool {
             city.riskField,
             wind,
             weights,
-            batteryLimitWh
+            batteryLimitWh,
+            drone
           )
         : runQLearning(
             start,
@@ -119,7 +143,9 @@ class PathWorkerPool {
             city.riskField,
             wind,
             weights,
-            batteryLimitWh
+            batteryLimitWh,
+            65,
+            drone
           );
     }
 
@@ -137,6 +163,7 @@ class PathWorkerPool {
       wind,
       weights,
       batteryLimitWh,
+      drone,
     });
 
     if (res.type === 'single_done') {
@@ -154,7 +181,8 @@ class PathWorkerPool {
     batteryLimitWh: number,
     workerCount: number = 4,
     totalAntsPerIter: number = 24,
-    iterations: number = 24
+    iterations: number = 24,
+    drone: DroneSpec = DEFAULT_DRONE
   ): Promise<AlgorithmResult> {
     const k = Math.max(1, Math.min(8, workerCount));
     this.ensureWorkers(k);
@@ -172,7 +200,8 @@ class PathWorkerPool {
         wind,
         weights,
         batteryLimitWh,
-        k
+        k,
+        drone
       );
     }
 
@@ -196,6 +225,7 @@ class PathWorkerPool {
           riskField: city.riskField,
           wind,
           weights,
+          drone,
         })
       );
     }
@@ -224,7 +254,8 @@ class PathWorkerPool {
       weights,
       batteryLimitWh,
       wallTimeMs,
-      k
+      k,
+      drone
     );
   }
 
@@ -235,12 +266,13 @@ class PathWorkerPool {
     wind: WindConfig,
     weights: CostWeights,
     batteryLimitWh: number,
-    acoWorkerCount: number = 4
-  ): Promise<Record<AlgorithmType, AlgorithmResult>> {
+    acoWorkerCount: number = 4,
+    drone: DroneSpec = DEFAULT_DRONE
+  ): Promise<Partial<Record<AlgorithmType, AlgorithmResult>>> {
     const [astar, aco, qlearning] = await Promise.all([
-      this.executeAlgorithm('astar', city, start, end, wind, weights, batteryLimitWh, acoWorkerCount),
-      this.executeParallelACO(city, start, end, wind, weights, batteryLimitWh, acoWorkerCount),
-      this.executeAlgorithm('qlearning', city, start, end, wind, weights, batteryLimitWh, acoWorkerCount),
+      this.executeAlgorithm('astar', city, start, end, wind, weights, batteryLimitWh, acoWorkerCount, drone),
+      this.executeParallelACO(city, start, end, wind, weights, batteryLimitWh, acoWorkerCount, 24, 24, drone),
+      this.executeAlgorithm('qlearning', city, start, end, wind, weights, batteryLimitWh, acoWorkerCount, drone),
     ]);
     return { astar, aco, qlearning };
   }
@@ -251,7 +283,8 @@ class PathWorkerPool {
     end: Vec3,
     wind: WindConfig,
     weights: CostWeights,
-    batteryLimitWh: number
+    batteryLimitWh: number,
+    drone: DroneSpec = DEFAULT_DRONE
   ): Promise<ParallelBenchmarkReport> {
     const hardwareThreads = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4;
     const workerCounts = [1, 2, 4, 8];
@@ -271,7 +304,8 @@ class PathWorkerPool {
         batteryLimitWh,
         wCount,
         totalAnts,
-        iterations
+        iterations,
+        drone
       );
       if (wCount === 1) {
         baseline1WRuntime = Math.max(1.0, res.runtimeMs);
@@ -316,9 +350,9 @@ class PathWorkerPool {
       const route = benchCity.presets[0];
 
       const [aRes, acoRes, qRes] = await Promise.all([
-        this.executeAlgorithm('astar', benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4),
-        this.executeParallelACO(benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4, 20, 18),
-        this.executeAlgorithm('qlearning', benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4),
+        this.executeAlgorithm('astar', benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4, drone),
+        this.executeParallelACO(benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4, 20, 18, drone),
+        this.executeAlgorithm('qlearning', benchCity, route.start, route.end, wind, weights, batteryLimitWh, 4, drone),
       ]);
 
       gridScaling.push({

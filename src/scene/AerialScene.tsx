@@ -28,11 +28,11 @@ function createArchitecturalTexture(maxAnisotropy: number): THREE.CanvasTexture 
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#f5f3ef';
+    ctx.fillStyle = '#f6f7f8';
     ctx.fillRect(0, 0, 256, 256);
 
     // Subtle architectural facade fenestration & stone joint lines
-    ctx.strokeStyle = 'rgba(28, 25, 23, 0.08)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
     ctx.lineWidth = 2;
     for (let y = 0; y < 256; y += 32) {
       ctx.beginPath();
@@ -48,7 +48,7 @@ function createArchitecturalTexture(maxAnisotropy: number): THREE.CanvasTexture 
     }
 
     // Subtle recessed window bands
-    ctx.fillStyle = 'rgba(28, 25, 23, 0.045)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.045)';
     for (let y = 6; y < 256; y += 32) {
       ctx.fillRect(6, y, 52, 18);
       ctx.fillRect(70, y, 52, 18);
@@ -131,9 +131,9 @@ export const AerialScene: React.FC = () => {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const skyHorizonColor = new THREE.Color(0xf2ede4);
+    const skyHorizonColor = new THREE.Color(0xf5f7f9);
     scene.background = skyHorizonColor;
-    scene.fog = new THREE.FogExp2(0xf2ede4, 0.0115);
+    scene.fog = new THREE.FogExp2(0xf5f7f9, 0.0115);
 
     // Studio Environment Reflection (RoomEnvironment + PMREMGenerator on hardware GPUs)
     if (!isHeadless) {
@@ -199,7 +199,7 @@ export const AerialScene: React.FC = () => {
     const waterGeo = new THREE.PlaneGeometry(360, 360);
     waterGeo.rotateX(-Math.PI * 0.5);
     const waterMat = new THREE.MeshStandardMaterial({
-      color: 0xd8e2dc,
+      color: 0xd7e3ec,
       roughness: 0.25,
       metalness: 0.15,
     });
@@ -211,7 +211,7 @@ export const AerialScene: React.FC = () => {
     // Subtle architectural plinth beneath city grid
     const plinthGeo = new THREE.BoxGeometry(46, 0.6, 46);
     const plinthMat = new THREE.MeshStandardMaterial({
-      color: 0xe7e2d8,
+      color: 0xe8ecef,
       roughness: 0.85,
       metalness: 0.05,
     });
@@ -276,10 +276,10 @@ export const AerialScene: React.FC = () => {
             _color.setHex(th === 1 ? 0xcad8d5 : 0xdde3d5);
           } else if (x % 6 === 0 || z % 6 === 0) {
             // Streets & avenues
-            _color.setHex(0xe2ddd3);
+            _color.setHex(0xe2e6ea);
           } else {
             // Travertine city block base
-            _color.setHex(0xede9e0);
+            _color.setHex(0xeef0f2);
           }
           terrainInst.setColorAt(tIdx, _color);
           tIdx++;
@@ -593,6 +593,7 @@ export const AerialScene: React.FC = () => {
           astar: 0x0d9488,
           aco: 0xd97706,
           qlearning: 0x4f46e5,
+          coverage: 0x0284c7,
         };
         (['astar', 'aco', 'qlearning'] as AlgorithmType[]).forEach((alg) => {
           if (alg === result.algorithm) return;
@@ -677,6 +678,57 @@ export const AerialScene: React.FC = () => {
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
 
+    // Horizontal ground plane fallback so clicks on sky / water / horizon
+    // still resolve to the nearest city grid cell instead of doing nothing.
+    const pickPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planeHitPt = new THREE.Vector3();
+
+    const resolvePickPoint = (clientX: number, clientY: number): { x: number; y: number; z: number } | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      // Prefer a direct hit on terrain or building meshes
+      const hits = raycaster.intersectObjects(interactableMeshes, false);
+      if (hits.length > 0) {
+        return { x: hits[0].point.x, y: hits[0].point.y, z: hits[0].point.z };
+      }
+      // Fallback: project the ray onto the ground plane (y = 0)
+      if (raycaster.ray.intersectPlane(pickPlane, planeHitPt)) {
+        return { x: planeHitPt.x, y: planeHitPt.y, z: planeHitPt.z };
+      }
+      return null;
+    };
+
+    // Floating live X/Y/Z coordinate readout while a picking mode is active
+    const pickHint = document.createElement('div');
+    pickHint.style.cssText =
+      'position:fixed;pointer-events:none;z-index:15;display:none;padding:2px 8px;border-radius:6px;' +
+      'background:rgba(15,23,42,0.88);color:#ffffff;font:600 10px/1.6 var(--font-sans, sans-serif);' +
+      'font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:0.02em;';
+    container.appendChild(pickHint);
+
+    const updatePickHint = (e: PointerEvent) => {
+      if (stateRef.current.pickingMode === 'none') {
+        pickHint.style.display = 'none';
+        return;
+      }
+      const wp = resolvePickPoint(e.clientX, e.clientY);
+      const st = stateRef.current;
+      if (!wp) {
+        pickHint.style.display = 'none';
+        return;
+      }
+      const gx = Math.max(0, Math.min(st.city.sizeX - 1, Math.round(wp.x + st.city.sizeX * 0.5 - 0.5)));
+      const gy = Math.max(1, Math.min(st.city.sizeY - 1, Math.round(wp.y / Y_SCALE) + 1));
+      const gz = Math.max(0, Math.min(st.city.sizeZ - 1, Math.round(wp.z + st.city.sizeZ * 0.5 - 0.5)));
+      pickHint.textContent = `${st.pickingMode === 'start' ? 'Departure' : 'Arrival'}  X ${gx} · Y ${gy} · Z ${gz}`;
+      pickHint.style.display = 'block';
+      pickHint.style.left = `${e.clientX + 14}px`;
+      pickHint.style.top = `${e.clientY + 14}px`;
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
       isDragging = false;
@@ -685,24 +737,18 @@ export const AerialScene: React.FC = () => {
       if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) {
         isDragging = true;
       }
+      updatePickHint(e);
     };
     const onPointerUp = (e: PointerEvent) => {
       if (isDragging || e.button !== 0) return;
 
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(interactableMeshes, false);
-      if (hits.length > 0) {
-        const hitPt = hits[0].point;
-        const st = stateRef.current;
-        const gx = Math.round(hitPt.x + st.city.sizeX * 0.5 - 0.5);
-        const gz = Math.round(hitPt.z + st.city.sizeZ * 0.5 - 0.5);
-        const gy = Math.max(2, Math.round(hitPt.y / Y_SCALE) + 1);
-        st.setPointFromWorldClick({ x: gx, y: gy, z: gz });
-      }
+      const hitPt = resolvePickPoint(e.clientX, e.clientY);
+      if (!hitPt) return;
+      const st = stateRef.current;
+      const gx = Math.max(0, Math.min(st.city.sizeX - 1, Math.round(hitPt.x + st.city.sizeX * 0.5 - 0.5)));
+      const gz = Math.max(0, Math.min(st.city.sizeZ - 1, Math.round(hitPt.z + st.city.sizeZ * 0.5 - 0.5)));
+      const gy = Math.max(2, Math.round(hitPt.y / Y_SCALE) + 1);
+      st.setPointFromWorldClick({ x: gx, y: gy, z: gz });
     };
 
     const domElem = renderer.domElement;
@@ -911,7 +957,12 @@ export const AerialScene: React.FC = () => {
         const camDamp = 1 - Math.exp(-4.8 * dt);
 
         if (st.cameraMode === 'intro') {
-          introElapsed += dt;
+          // While the logo splash is on screen (introHold), freeze the
+          // flyover on its opening frame so it plays in full after the
+          // splash fades.
+          if (!st.introHold) {
+            introElapsed += dt;
+          }
           const angle = introElapsed * 0.32;
           const radius = 26 - Math.min(8, introElapsed * 0.9);
           _targetCamPos.set(
@@ -999,6 +1050,7 @@ export const AerialScene: React.FC = () => {
       domElem.removeEventListener('pointerdown', onPointerDown);
       domElem.removeEventListener('pointermove', onPointerMove);
       domElem.removeEventListener('pointerup', onPointerUp);
+      pickHint.remove();
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
       droneRig.dispose();

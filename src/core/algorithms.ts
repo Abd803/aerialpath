@@ -5,18 +5,21 @@ import {
   CELL_VERTICAL_M,
   evaluateStepCost,
 } from './costModel.ts';
+import { runCoveragePlan } from './coverage.ts';
+import { DEFAULT_DRONE } from './types.ts';
 import type {
   AlgorithmResult,
   AlgorithmType,
   ConvergencePoint,
   CostWeights,
+  DroneSpec,
   PheromoneEdge,
   Vec3,
   WindConfig,
 } from './types.ts';
 
-// 26-connected 3D neighborhood offsets
-const NEIGHBORS_26: ReadonlyArray< readonly [number, number, number] > = (() => {
+// 26-connected 3D neighborhood offsets (exported for coverage planning reuse)
+export const NEIGHBORS_26: ReadonlyArray< readonly [number, number, number] > = (() => {
   const list: [number, number, number][] = [];
   for (let dy = -1; dy <= 1; dy++) {
     for (let dz = -1; dz <= 1; dz++) {
@@ -132,7 +135,8 @@ export function smoothAndVerifyPath(
   obstacles: Uint8Array,
   riskField: Float32Array,
   wind: WindConfig,
-  weights: CostWeights
+  weights: CostWeights,
+  drone: DroneSpec = DEFAULT_DRONE
 ): Vec3[] {
   if (waypoints.length <= 2) return waypoints.map((p) => ({ ...p }));
 
@@ -157,7 +161,8 @@ export function smoothAndVerifyPath(
           sizeZ,
           riskField,
           wind,
-          weights
+          weights,
+          drone
         );
         let originalCost = 0;
         for (let k = currIdx; k < cand; k++) {
@@ -171,7 +176,8 @@ export function smoothAndVerifyPath(
             sizeZ,
             riskField,
             wind,
-            weights
+            weights,
+            drone
           ).weightedCost;
         }
         if (directStep.weightedCost <= originalCost * 1.03) {
@@ -302,7 +308,8 @@ export function runAStar(
   riskField: Float32Array,
   wind: WindConfig,
   weights: CostWeights,
-  batteryLimitWh: number
+  batteryLimitWh: number,
+  drone: DroneSpec = DEFAULT_DRONE
 ): AlgorithmResult {
   const t0 = performance.now();
   const totalVoxels = sizeX * sizeY * sizeZ;
@@ -376,7 +383,7 @@ export function runAStar(
       if (closed[nIdx] === 1) continue;
 
       const nextPt = { x: nx, y: ny, z: nz };
-      const step = evaluateStepCost(currentPt, nextPt, prevPt, sizeX, sizeY, sizeZ, riskField, wind, weights);
+      const step = evaluateStepCost(currentPt, nextPt, prevPt, sizeX, sizeY, sizeZ, riskField, wind, weights, drone);
       const tentativeG = gScore[currentIdx] + step.weightedCost;
 
       if (tentativeG < gScore[nIdx]) {
@@ -400,7 +407,7 @@ export function runAStar(
     waypoints.push(start, end);
   }
 
-  const smoothedPath = smoothAndVerifyPath(waypoints, sizeX, sizeY, sizeZ, obstacles, riskField, wind, weights);
+  const smoothedPath = smoothAndVerifyPath(waypoints, sizeX, sizeY, sizeZ, obstacles, riskField, wind, weights, drone);
   const evalData = buildPathTelemetry(
     smoothedPath,
     sizeX,
@@ -410,7 +417,8 @@ export function runAStar(
     riskField,
     wind,
     weights,
-    batteryLimitWh
+    batteryLimitWh,
+    drone
   );
 
   const runtimeMs = Math.max(0.4, performance.now() - t0);
@@ -458,7 +466,8 @@ export function runACOSubColony(
   weights: CostWeights,
   workerId: number = 0,
   iterations: number = 22,
-  antsPerIteration: number = 14
+  antsPerIteration: number = 14,
+  drone: DroneSpec = DEFAULT_DRONE
 ): ACOSubColonyOutput {
   const rand = createPRNG(9001 + workerId * 7919 + start.x * 31 + end.z * 17);
   const totalVoxels = sizeX * sizeY * sizeZ;
@@ -550,7 +559,7 @@ export function runACOSubColony(
           if (nGoalSteps === Infinity) continue;
 
           const nextPt = { x: nx, y: ny, z: nz };
-          const step = evaluateStepCost(curr, nextPt, prev, sizeX, sizeY, sizeZ, riskField, wind, weights);
+          const step = evaluateStepCost(curr, nextPt, prev, sizeX, sizeY, sizeZ, riskField, wind, weights, drone);
 
           // Progress bonus toward goal
           const stepDelta = currGoalSteps - nGoalSteps;
@@ -690,7 +699,8 @@ export function runACO(
   wind: WindConfig,
   weights: CostWeights,
   batteryLimitWh: number,
-  workerCount: number = 1
+  workerCount: number = 1,
+  drone: DroneSpec = DEFAULT_DRONE
 ): AlgorithmResult {
   const t0 = performance.now();
   const iterations = 24;
@@ -712,7 +722,8 @@ export function runACO(
         weights,
         w,
         iterations,
-        antsPerWorker
+        antsPerWorker,
+        drone
       )
     );
   }
@@ -731,7 +742,8 @@ export function runACO(
     weights,
     batteryLimitWh,
     Math.max(0.8, performance.now() - t0),
-    workerCount
+    workerCount,
+    drone
   );
 }
 
@@ -749,7 +761,8 @@ export function finalizeACOMergedResult(
   weights: CostWeights,
   batteryLimitWh: number,
   runtimeMs: number,
-  workersUsed: number
+  workersUsed: number,
+  drone: DroneSpec = DEFAULT_DRONE
 ): AlgorithmResult {
   let bestSub = subOutputs[0];
   let totalNodesExplored = 0;
@@ -809,13 +822,14 @@ export function finalizeACOMergedResult(
       riskField,
       wind,
       weights,
-      batteryLimitWh
+      batteryLimitWh,
+      drone
     );
     waypoints = fallback.waypoints;
     success = fallback.success;
   }
 
-  const smoothedPath = smoothAndVerifyPath(waypoints, sizeX, sizeY, sizeZ, obstacles, riskField, wind, weights);
+  const smoothedPath = smoothAndVerifyPath(waypoints, sizeX, sizeY, sizeZ, obstacles, riskField, wind, weights, drone);
   const evalData = buildPathTelemetry(
     smoothedPath,
     sizeX,
@@ -825,7 +839,8 @@ export function finalizeACOMergedResult(
     riskField,
     wind,
     weights,
-    batteryLimitWh
+    batteryLimitWh,
+    drone
   );
 
   return {
@@ -861,7 +876,8 @@ export function runQLearning(
   wind: WindConfig,
   weights: CostWeights,
   batteryLimitWh: number,
-  episodes: number = 65
+  episodes: number = 65,
+  drone: DroneSpec = DEFAULT_DRONE
 ): AlgorithmResult {
   const t0 = performance.now();
   const rand = createPRNG(1337 + start.x * 97 + end.z * 53);
@@ -938,7 +954,7 @@ export function runQLearning(
         if (epVisited.has(nIdx)) continue;
 
         const nextPt = { x: nx, y: ny, z: nz };
-        const step = evaluateStepCost(curr, nextPt, prev, sizeX, sizeY, sizeZ, riskField, wind, weights);
+        const step = evaluateStepCost(curr, nextPt, prev, sizeX, sizeY, sizeZ, riskField, wind, weights, drone);
         const explorationBonus = 1.4 / Math.sqrt(1 + visitCount[nIdx]);
         const qEstimate = -step.weightedCost + gamma * stateValue[nIdx] + explorationBonus;
 
@@ -1005,7 +1021,8 @@ export function runQLearning(
       riskField,
       wind,
       weights,
-      batteryLimitWh
+      batteryLimitWh,
+      drone
     );
     bestWaypoints = fallback.waypoints;
   }
@@ -1018,7 +1035,8 @@ export function runQLearning(
     obstacles,
     riskField,
     wind,
-    weights
+    weights,
+    drone
   );
   const evalData = buildPathTelemetry(
     smoothedPath,
@@ -1029,7 +1047,8 @@ export function runQLearning(
     riskField,
     wind,
     weights,
-    batteryLimitWh
+    batteryLimitWh,
+    drone
   );
 
   // Build policy edges along learned corridor for 3D visualization
@@ -1078,8 +1097,28 @@ export function runSelectedAlgorithm(
   wind: WindConfig,
   weights: CostWeights,
   batteryLimitWh: number,
-  workerCount: number = 4
+  workerCount: number = 4,
+  drone: DroneSpec = DEFAULT_DRONE,
+  coverageAltitudeY: number = 10,
+  coverageLineSpacing: number = 2
 ): AlgorithmResult {
+  if (algorithm === 'coverage') {
+    return runCoveragePlan(
+      start,
+      sizeX,
+      sizeY,
+      sizeZ,
+      obstacles,
+      terrainHeight,
+      riskField,
+      wind,
+      weights,
+      batteryLimitWh,
+      coverageAltitudeY,
+      coverageLineSpacing,
+      drone
+    );
+  }
   if (algorithm === 'astar') {
     return runAStar(
       start,
@@ -1092,7 +1131,8 @@ export function runSelectedAlgorithm(
       riskField,
       wind,
       weights,
-      batteryLimitWh
+      batteryLimitWh,
+      drone
     );
   }
   if (algorithm === 'aco') {
@@ -1108,7 +1148,8 @@ export function runSelectedAlgorithm(
       wind,
       weights,
       batteryLimitWh,
-      workerCount
+      workerCount,
+      drone
     );
   }
   return runQLearning(
@@ -1122,6 +1163,8 @@ export function runSelectedAlgorithm(
     riskField,
     wind,
     weights,
-    batteryLimitWh
+    batteryLimitWh,
+    65,
+    drone
   );
 }

@@ -1,4 +1,4 @@
-export type AlgorithmType = 'astar' | 'aco' | 'qlearning';
+export type AlgorithmType = 'astar' | 'aco' | 'qlearning' | 'coverage';
 
 export type CameraMode = 'intro' | 'chase' | 'side' | 'top' | 'orbit';
 
@@ -13,6 +13,19 @@ export interface CostWeights {
   energy: number;   // 0.1 to 2.0
   risk: number;     // 0.0 to 2.0
 }
+
+/** Tunable physical drone specification (Drone panel). */
+export interface DroneSpec {
+  massKg: number;      // total take-off mass
+  cruiseMps: number;   // nominal cruise airspeed target
+  dragFactor: number;  // parasitic drag power coefficient (W per (m/s)^2 of airspeed^2)
+}
+
+export const DEFAULT_DRONE: DroneSpec = {
+  massKg: 2.4,
+  cruiseMps: 11.5,
+  dragFactor: 1.18,
+};
 
 export interface WindConfig {
   speed: number;      // m/s (0 to 18)
@@ -114,6 +127,8 @@ export interface AlgorithmResult {
   exploredVoxels: Vec3[];  // Sampled explored frontier cells for 3D visualization
   pheromoneEdges: PheromoneEdge[]; // Top pheromone trails (ACO) or policy edges (Q-Learning)
   convergence: ConvergencePoint[];
+  coveragePct?: number;     // Coverage mode: % of free cells swept at scan plane
+  scanAltitudeM?: number;   // Coverage mode: constant scan altitude in meters
 }
 
 export interface WorkerScalePoint {
